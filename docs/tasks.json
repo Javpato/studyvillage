@@ -1,0 +1,322 @@
+[
+  {
+    "id": "workflow",
+    "owner": "lead",
+    "objective": "Review the task checker and CI integration",
+    "priority": 1,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "scripts/check-development-plan.mjs",
+      "AGENTS.md",
+      "docs",
+      "scripts/tests",
+      "scripts/check-asset-contracts.mjs",
+      ".github/workflows/pages.yml",
+      "package.json",
+      "package-lock.json",
+      "app/src/ui/study-ui.ts",
+      "app/src/ui/vanity-ui.ts",
+      "app/src/ui/academy.css",
+      "packages/runtime/src/storage/backup.ts",
+      "scripts/local-ai",
+      "app/src/i18n",
+      "app/public/sprites/manifest.json"
+    ],
+    "acceptance": [
+      "npm run check:contracts"
+    ]
+  },
+  {
+    "id": "cast",
+    "owner": "art",
+    "objective": "Review duck-hat character replacements",
+    "priority": 2,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "app/src/assets/pixel-cast",
+      "app/src/assets/custom-assets.ts",
+      "scripts/export-duck-cast.mjs",
+      "app/tests/duck-cast.test.ts",
+      "app/public/sprites/avatar-template.png",
+      "app/public/sprites/guide-drawing-sheet.png",
+      "app/public/sprites/guide-drawing.png",
+      "app/public/sprites/guide-ollama-sheet.png",
+      "app/public/sprites/guide-ollama.png",
+      "app/public/sprites/guide-study-sheet.png",
+      "app/public/sprites/guide-study.png",
+      "app/public/sprites/guide-tetris-sheet.png",
+      "app/public/sprites/guide-tetris.png",
+      "app/public/sprites/guide-wolves-sheet.png",
+      "app/public/sprites/guide-wolves.png",
+      "app/public/sprites/guide.png",
+      "app/public/sprites/heroine-sheet.png",
+      "app/public/sprites/protagonist-sheet.png",
+      "app/public/sprites/hat-cap.png",
+      "app/public/sprites/hat-beret.png"
+    ],
+    "acceptance": [
+      "Preview all directions and swap a guide PNG"
+    ]
+  },
+  {
+    "id": "village",
+    "owner": "environment",
+    "objective": "Review willow scenery and occupied plots",
+    "priority": 3,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "app/src/world/draw.ts",
+      "scripts/willowbrook.py",
+      "app/tests/willowbrook.test.ts",
+      "app/public/sprites/house-exterior-mint.png",
+      "app/public/sprites/house-exterior-peach.png",
+      "app/public/sprites/plot-empty.png",
+      "app/public/sprites/street-lamp.png",
+      "app/public/sprites/terrain-residential.png",
+      "app/public/sprites/world-tree-0.png",
+      "app/public/sprites/world-tree-1.png",
+      "app/public/sprites/world-tree-2.png"
+    ],
+    "acceptance": [
+      "Inspect both themes and verify all doors"
+    ]
+  },
+  {
+    "id": "paper",
+    "owner": "notebook",
+    "objective": "Review diagram masking on PDF and ink pages",
+    "priority": 4,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "app/src/notebooks",
+      "packages/documents/src",
+      "app/tests/notebook-study.browser.mjs",
+      "app/tests/notebook-study.test.ts"
+    ],
+    "acceptance": [
+      "Reveal, save, reload and export"
+    ]
+  },
+  {
+    "id": "review",
+    "owner": "learning",
+    "objective": "Review FSRS and backup compatibility",
+    "priority": 5,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "packages/runtime/src/study",
+      "app/src/ui/study.css",
+      "app/tests/fsrs.test.ts"
+    ],
+    "acceptance": [
+      "Round-trip two learner histories"
+    ]
+  },
+  {
+    "id": "teams",
+    "owner": "multiplayer",
+    "objective": "Review team assignment and scoreboard",
+    "priority": 6,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "packages/core/src/minigames/study-quiz.ts",
+      "app/src/ui/team-quiz.ts",
+      "app/tests/team-quiz.test.ts"
+    ],
+    "acceptance": [
+      "Compare scores in two clients after reconnect"
+    ]
+  },
+  {
+    "id": "jobs",
+    "owner": "ai",
+    "objective": "Review study generation queue and interruption",
+    "priority": 7,
+    "status": "review",
+    "depends": [],
+    "paths": [
+      "packages/runtime/src/ai",
+      "server/src/ollama.ts",
+      "app/src/ui/ollama-setup-ui.ts",
+      "app/tests/ai-jobs.test.ts",
+      "server/tests/ai-jobs.test.ts"
+    ],
+    "acceptance": [
+      "Interrupt a background batch and resume without duplicates"
+    ]
+  },
+  {
+    "id": "preview",
+    "owner": "frontend",
+    "objective": "Inspect downloadable sprite previews",
+    "priority": 7,
+    "status": "review",
+    "paths": [
+      "app/public/sprites.html"
+    ],
+    "acceptance": [
+      "Preview a local sheet with no upload"
+    ],
+    "depends": []
+  },
+  {
+    "id": "desk",
+    "owner": "lead",
+    "objective": "Connect approved PDF crops to decks and quiz corrections",
+    "priority": 8,
+    "status": "planned",
+    "depends": [
+      "paper",
+      "review",
+      "teams",
+      "jobs"
+    ],
+    "paths": [
+      "app/src/ui/study-ui.ts"
+    ],
+    "acceptance": [
+      "Complete the desk journey offline and with Ollama"
+    ]
+  },
+  {
+    "id": "gallery",
+    "owner": "art",
+    "objective": "Implement visual sprite catalogue and swappable layers",
+    "priority": 9,
+    "status": "planned",
+    "depends": [
+      "cast"
+    ],
+    "paths": [
+      "app/src/assets"
+    ],
+    "acceptance": [
+      "Replace a wardrobe layer without TypeScript edits"
+    ]
+  },
+  {
+    "id": "camera",
+    "owner": "renderer",
+    "objective": "Add follow camera and layered lighting",
+    "priority": 10,
+    "status": "planned",
+    "depends": [
+      "village"
+    ],
+    "paths": [
+      "app/src/world"
+    ],
+    "acceptance": [
+      "Check tap coordinates, overview and editor"
+    ]
+  },
+  {
+    "id": "recognition",
+    "owner": "notebook",
+    "objective": "Add handwriting transcription, PDF search and split view",
+    "priority": 11,
+    "status": "planned",
+    "depends": [
+      "paper",
+      "jobs"
+    ],
+    "paths": [
+      "app/src/notebooks"
+    ],
+    "acceptance": [
+      "Review transcript without altering ink"
+    ]
+  },
+  {
+    "id": "cards",
+    "owner": "learning",
+    "objective": "Extend card types, history and workload statistics",
+    "priority": 12,
+    "status": "planned",
+    "depends": [
+      "review"
+    ],
+    "paths": [
+      "packages/runtime/src/study"
+    ],
+    "acceptance": [
+      "Verify typed, cloze and image review"
+    ]
+  },
+  {
+    "id": "quiz-tools",
+    "owner": "multiplayer",
+    "objective": "Add discussion phase, pause, corrections and reports",
+    "priority": 13,
+    "status": "planned",
+    "depends": [
+      "teams"
+    ],
+    "paths": [
+      "packages/core/src/minigames/study-quiz.ts"
+    ],
+    "acceptance": [
+      "Replay incorrect answers after reconnect"
+    ]
+  },
+  {
+    "id": "companion",
+    "owner": "ai",
+    "objective": "Connect live tutoring and game roles to provider capabilities",
+    "priority": 14,
+    "status": "planned",
+    "depends": [
+      "jobs"
+    ],
+    "paths": [
+      "packages/runtime/src/ai"
+    ],
+    "acceptance": [
+      "Verify role-limited context, opt-out and cancellation"
+    ]
+  },
+  {
+    "id": "interface",
+    "owner": "frontend",
+    "objective": "Expand village and study interface art across remaining surfaces",
+    "priority": 15,
+    "status": "planned",
+    "depends": [
+      "desk",
+      "gallery",
+      "camera"
+    ],
+    "paths": [
+      "app/src/ui"
+    ],
+    "acceptance": [
+      "Inspect responsive translated screens and controls"
+    ]
+  },
+  {
+    "id": "release",
+    "owner": "reviewer",
+    "objective": "Exercise full regression and packaging matrix",
+    "priority": 16,
+    "status": "planned",
+    "depends": [
+      "interface",
+      "companion",
+      "quiz-tools",
+      "cards",
+      "recognition"
+    ],
+    "paths": [
+      "docs/VERIFICATION.md"
+    ],
+    "acceptance": [
+      "Record SHA, workflow results, devices and unresolved limits"
+    ]
+  }
+]

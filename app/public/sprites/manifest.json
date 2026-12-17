@@ -928,5 +928,15 @@
     "file": "guide-study-sheet.png",
     "width": 192,
     "height": 256
+  },
+  "hat-cap": {
+    "file": "hat-cap.png",
+    "width": 32,
+    "height": 96
+  },
+  "hat-beret": {
+    "file": "hat-beret.png",
+    "width": 32,
+    "height": 96
   }
 }

@@ -10,3 +10,15 @@
 - Push a testable candidate to the existing branch before lengthy verification so the owner can test it in GitHub while local checks continue.
 - Before long checks or a usage-limit interruption, save the candidate commit, workflow links, completed checks and remaining work in `docs/VERIFICATION.md` so the next session can resume.
 - Distinguish a pushed candidate from a verified and published release.
+
+# Coordinated development
+
+Start with `npm run check:plan`, docs/DEVELOPMENT.md and the latest verification checkpoint.
+Consult docs/ART_DIRECTION.md for visual work. Use Codex subagents for substantial independent
+work when supported. Keep the orchestrator responsible for integration. Respect user scope,
+the current mode and available permissions. Do small changes directly.
+
+Assign one writer per path in docs/tasks.json. Check the plan before dispatch. Never
+overwrite uncommitted changes or reset someone else's work. Ask an independent reviewer
+to check substantial work and record evidence before marking a task verified.
+Run `npm run check:contracts` before candidate handoff.

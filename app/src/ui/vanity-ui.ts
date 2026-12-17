@@ -1,7 +1,9 @@
+import {starterHeadwear} from '../assets/pixel-cast/duck';
+const DEFAULT_APPEARANCE:AvatarAppearance={...BASE_APPEARANCE,headwear:starterHeadwear};
 import {avatarSpriteSheet} from './art';
 import {avatarSheetData,getAvatarSheet,setAvatarSheet} from '../assets/avatar-sheet';
 import {getAvatarCustomization} from '../assets/custom-assets';
-import {DEFAULT_APPEARANCE,type AvatarAppearance} from '../assets/appearance';
+import {DEFAULT_APPEARANCE as BASE_APPEARANCE,type AvatarAppearance} from '../assets/appearance';
 import type {PublicIdentity} from '../../../packages/core/src/protocol/types';
 import {downloadLocal} from '../../../packages/runtime/src/local-bridge/files';
 import {msg,t,setDisplayText,setDisplayAttribute} from '../i18n';

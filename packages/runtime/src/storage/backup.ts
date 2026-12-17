@@ -1,3 +1,4 @@
+import {fsrsStorageKey,fsrsStorageSchema} from '../study/fsrs';
 import {initializeBoards,replaceBoardSnapshot,boardSnapshot,type BoardSnapshot} from './whiteboards';
 import {FOCUS_AUDIO_KEY,focusAudioSchema,verifyFocusAudio} from './focus-audio';
 import {parseFocusClockState} from '../../../core/src/focus/clock';
@@ -20,7 +21,7 @@ import { validatePublicIdentity } from '../../../core/src/identity';
 
 const MAX_BACKUP=128*1024*1024;
 const baseKeys=['secure-notes-v1','flashcard-decks-v1','quizzes-v1','group-projects-v1','whiteboards-v1','workspaces-v1','custom-assets-v1','avatar-sheet-v1','language','village-name','servers-v1','ollama-v2','review-v2','flashcard-progress-v1','role-sets','eraser-v1','hud-layout-v1','controls-v2','portrait-zoom-v1','environment-v1','interactive-objects-v1','network-v1','focus-clock-v1','focus-audio-v1','npc-dialogue-v1','apple-pencil-mode-v1','phone-layout-v1'];
-const acceptedKey=(key:string)=>/^studyvillage-mailbox-v1:(?:own|[a-f0-9]{64})$/.test(key)||baseKeys.some(base=>key===`studyvillage-${base}`||(['secure-notes-v1','flashcard-decks-v1','quizzes-v1','group-projects-v1'].includes(base)&&key.startsWith(`studyvillage-${base}:room:`)));
+const acceptedKey=(key:string)=>key===fsrsStorageKey||/^studyvillage-mailbox-v1:(?:own|[a-f0-9]{64})$/.test(key)||baseKeys.some(base=>key===`studyvillage-${base}`||(['secure-notes-v1','flashcard-decks-v1','quizzes-v1','group-projects-v1'].includes(base)&&key.startsWith(`studyvillage-${base}:room:`)));
 const backupSchema=z.strictObject({format:z.literal('studyvillage-backup'),version:z.literal(1),createdAt:z.number().finite().nonnegative(),local:z.unknown(),values:z.record(z.string().max(512),z.string().max(8*1024*1024)),notebooks:z.unknown(),whiteboards:z.unknown().optional(),pets:z.array(ownedPetSchema).max(1000).optional(),references:z.record(z.string().max(512),z.string().max(8*1024*1024)).optional()});
 export interface AppBackup {format:'studyvillage-backup';version:1;createdAt:number;local:LocalData;values:Record<string,string>;notebooks:NotebookSnapshot;whiteboards?:BoardSnapshot;pets?:OwnedPet[];references?:Record<string,string>}
 export interface BackupPreview {profile:string;identity:string|null;keys:number;notebooks:number;pages:number;attachments:number;conflicts:number}
@@ -39,6 +40,7 @@ function validateEntry(key:string,raw:string):void {
  if(key==='studyvillage-apple-pencil-mode-v1'){z.boolean().parse(value);return;}
  if(key.startsWith('studyvillage-mailbox-v1:')){(key.endsWith(':own')?localMailboxSchema:mailboxNotesSchema).parse(value);return;}
  if(key.startsWith('studyvillage-secure-notes-v1'))z.object({notebooks:z.array(z.object({id:z.string().max(96),name:z.string().max(120),ownerId:z.string().max(128),createdAt:z.number()})).max(1000),notes:z.array(secureNoteSchema).max(10000)}).parse(value);
+ else if(key===fsrsStorageKey)fsrsStorageSchema.parse(value);
  else if(key.startsWith('studyvillage-flashcard-decks-v1'))z.array(flashcardDeckSchema).max(1000).parse(value);
  else if(key.startsWith('studyvillage-quizzes-v1'))z.object({version:z.literal(1),quizzes:z.array(quizDefinitionSchema).max(1000),migrated:z.array(z.string()).max(10000)}).parse(value);
  else if(key==='studyvillage-focus-clock-v1')parseFocusClockState(value);

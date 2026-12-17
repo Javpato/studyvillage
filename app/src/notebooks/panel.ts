@@ -1,3 +1,5 @@
+import {studyLimit,type StudyCard,type Region} from '../../../packages/documents/src/study';
+import {label as studyLabel,paintCard} from './study';
 import type {NotebookStore} from '../companion/notebook-port';
 import {monoIcon} from '../ui/pixel-icons';
 import { PdfReader } from './pdf';
@@ -26,12 +28,18 @@ export class NotebookPanel {
   },view=>{this.sharedView=view;if(this.sharedMode&&!this.editor.busy)this.renderShared();});
  }
  syncSession():void {this.sharedClient?.sync();if(this.sharedMode&&this.sharedScope!==this.getScope()){this.cancel();this.sharedScope=this.getScope();this.sharedUndo=[];this.sharedRedo=[];this.renderShared();}}
+ private studyControls=el('div');
+ private prompt=el('input');
+ private feedback=el('p');
+ private practice=button(studyLabel('practice'),()=>this.startPractice());
+ private review=el('dialog');
+ private toolPicker=el('select');
  private gesturePage:string|null=null;private editor:InkCanvasEditor;private unsubscribePencil:()=>void=()=>{};
  private get canvas(){return this.editor.canvas;}
  private pdf=new PdfReader();private pdfBackground:HTMLCanvasElement|null=null;private pdfKey='';private paintGeneration=0;
  readonly root=el('dialog');private repo:NotebookStore|null=null;private book:Notebook|null=null;private pageId='';private list=el('nav');private tools=el('div');private status=el('p');private title=el('input');private pageList=el('select');private history=new Map<string,InkPage[]>();private redo=new Map<string,InkPage[]>();private pending=Promise.resolve();private revision=new Map<string,number>();private generation=0;private failed=false;
  constructor(){
-  this.editor=new InkCanvasEditor({page:()=>this.page()??null,before:()=>{this.remember();this.gesturePage=this.pageId;},commit:()=>{this.gesturePage=null;this.changed();},rollback:()=>this.rollbackGesture(),canEdit:ink=>!this.sharedMode||this.canEditShared(ink),view:zoom=>this.updateZoom(zoom)});
+  this.editor=new InkCanvasEditor({tape:region=>this.addCard('tape',region),page:()=>this.page()??null,before:()=>{this.remember();this.gesturePage=this.pageId;},commit:()=>{this.gesturePage=null;this.changed();},rollback:()=>this.rollbackGesture(),canEdit:ink=>!this.sharedMode||this.canEditShared(ink),view:zoom=>this.updateZoom(zoom)});
   this.root.className='sv-notebook';setDisplayAttribute(this.root,'aria-label',msg('Cuaderno de tinta'));
   const head=el('header');head.className='sv-ink-header';
   this.libraryToggle=this.iconButton('Mis cuadernos','notes',()=>this.toggleDrawer('library'));this.libraryToggle.classList.add('sv-ink-library-toggle');
@@ -41,8 +49,8 @@ export class NotebookPanel {
   head.append(this.libraryToggle,heading,this.optionsToggle,this.iconButton('Cerrar','close',()=>this.root.close()));
 
   const toolbar=el('div');toolbar.className='sv-ink-toolbar';toolbar.setAttribute('role','toolbar');setDisplayAttribute(toolbar,'aria-label',msg('Herramientas de escritura'));
-  const pen=el('div');pen.className='sv-ink-tool-picker';pen.append(monoIcon('brush',18));const tool=el('select');setDisplayAttribute(tool,'aria-label',msg('Herramienta'));
-  for(const [key,label]of [['pen','Pluma'],['highlight','Resaltador'],['partial-erase','Borrador parcial'],['erase','Borrador'],['select','Lazo'],['hand','Mano'],['line','Línea'],['rectangle','Rectángulo']]){const option=el('option',label);option.value=key;tool.append(option);}tool.onchange=()=>{this.editor.tool=tool.value as InkTool;};pen.append(tool);
+  const pen=el('div');pen.className='sv-ink-tool-picker';pen.append(monoIcon('brush',18));const tool=this.toolPicker;setDisplayAttribute(tool,'aria-label',msg('Herramienta'));
+  for(const [key,label]of [['pen','Pluma'],['highlight','Resaltador'],['partial-erase','Borrador parcial'],['erase','Borrador'],['select','Lazo'],['tape',studyLabel('tape')],['hand','Mano'],['line','Línea'],['rectangle','Rectángulo']]){const option=el('option',label);option.value=key;tool.append(option);}tool.onchange=()=>{this.editor.tool=tool.value as InkTool;};pen.append(tool);
   const color=el('input');color.type='color';color.className='sv-ink-color';color.value=this.editor.color;setDisplayAttribute(color,'aria-label',msg('Color'));setDisplayAttribute(color,'title',msg('Color'));color.oninput=()=>this.editor.color=color.value;
   this.undoButton=this.iconButton('Deshacer','back',()=>this.undo(false));this.redoButton=this.iconButton('Rehacer','back',()=>this.undo(true));this.redoButton.classList.add('sv-ink-forward');
   toolbar.append(pen,color,this.undoButton,this.redoButton);
@@ -57,6 +65,13 @@ export class NotebookPanel {
   tabs.addEventListener('keydown',event=>{const entries=[...this.optionTabs],index=entries.findIndex(([,entry])=>entry.tab===document.activeElement);if(index<0)return;const next=event.key==='ArrowRight'?index+1:event.key==='ArrowLeft'?index-1:event.key==='ArrowDown'?index+2:event.key==='ArrowUp'?index-2:event.key==='Home'?0:event.key==='End'?entries.length-1:null;if(next===null)return;event.preventDefault();const [id,entry]=entries[(next+entries.length)%entries.length];this.openTab(id);entry.tab.focus();});
   this.tools.append(tabs,...[...this.optionTabs.values()].map(entry=>entry.panel));
   const ink=this.optionTabs.get('ink')!.panel,page=this.optionTabs.get('page')!.panel,files=this.optionTabs.get('files')!.panel;this.modeControls=this.optionTabs.get('share')!.panel;
+  this.studyControls.className='sv-ink-action-list';
+  this.prompt.maxLength=160;this.feedback.setAttribute('role','status');
+  this.studyControls.append(el('h4',studyLabel('title')),el('p',studyLabel('help')),this.practice,
+   this.field(studyLabel('prompt'),this.prompt),button(studyLabel('add'),()=>this.addCard('selection',this.editor.selectionArea)),this.feedback);
+  ink.append(this.studyControls);
+  this.review.className='sv-study-review';this.root.append(this.review);
+  this.review.oncancel=e=>e.stopPropagation();
   const width=el('input');width.type='range';width.min='1';width.max='30';width.value='3';setDisplayAttribute(width,'aria-label',msg('Grosor'));width.oninput=()=>this.editor.width=Number(width.value);ink.append(this.field('Grosor',width));
   const pencil=el('input');pencil.type='checkbox';pencil.onchange=()=>setPencilMode(pencil.checked);const pencilLabel=el('label','Modo lápiz');pencilLabel.className='sv-ink-toggle sv-ink-pencil-mode';pencilLabel.prepend(pencil);ink.append(pencilLabel,el('p','El lápiz escribe y borra. Los dedos mueven, amplían y seleccionan sin dibujar ni borrar.'));
   const finger=el('input');finger.type='checkbox';finger.onchange=()=>{this.editor.fingerDrawing=finger.checked;};const fingerLabel=el('label','Dibujar con el dedo');fingerLabel.className='sv-ink-toggle';fingerLabel.prepend(finger);ink.append(fingerLabel,el('p','Sin activar esta opción, los dedos desplazan la página.'));
@@ -80,8 +95,60 @@ export class NotebookPanel {
   const navigation=el('div');navigation.className='sv-ink-page-navigation';this.previousPage=this.iconButton('Página anterior','back',()=>this.turnPage(-1));this.nextPage=this.iconButton('Página siguiente','back',()=>this.turnPage(1));this.nextPage.classList.add('sv-ink-forward');
   this.pageList.onchange=()=>{this.cancel();this.pageId=this.pageList.value;this.paint();if(this.book)this.companionSelection?.(this.book.id,this.pageId);};setDisplayAttribute(this.pageList,'aria-label',msg('Página'));navigation.append(this.previousPage,this.pageList,this.nextPage,this.iconButton('Nueva página','plus',()=>this.newNotebookPage()));footer.append(navigation);
   this.root.append(head,toolbar,workspace,footer,input,this.pdfInput);document.body.append(this.root);this.openTab('ink');
-  this.root.addEventListener('close',()=>{this.cancel();this.closeDrawer(false);});this.root.addEventListener('keydown',event=>event.stopPropagation());this.root.addEventListener('cancel',event=>{if(!this.drawer.hidden){event.preventDefault();this.closeDrawer();}});
+  this.root.addEventListener('close',()=>{this.review.close();this.editor.hideAnswers();this.cancel();this.closeDrawer(false);});this.root.addEventListener('keydown',event=>event.stopPropagation());this.root.addEventListener('cancel',event=>{if(!this.drawer.hidden){event.preventDefault();this.closeDrawer();}});
  }
+ private addCard(kind:StudyCard['kind'],region:Region|null){
+  const page=this.page();if(!page||this.sharedMode)return;
+  if(!region){this.feedback.textContent=studyLabel('empty');return;}
+  if((page.study?.length??0)>=studyLimit){
+   this.feedback.textContent=this.status.textContent=studyLabel('full');return;
+  }
+  this.remember();
+  page.study=[...page.study??[],{id:crypto.randomUUID(),kind,region,prompt:kind==='selection'?this.prompt.value.trim():''}];
+  this.prompt.value='';this.feedback.textContent='';this.changed();
+ }
+ private startPractice(){
+  const page=this.page();if(this.sharedMode||!page?.study?.length||!this.editor.backgroundReady)return;
+  this.editor.hideAnswers();
+  const heading=el('h3'),image=el('canvas'),question=el('p'),actions=el('div');
+  heading.setAttribute('aria-live','polite');
+  let index=0,open=false;
+  const draw=()=>{
+   const cards=page.study!;
+   const card=cards[index];
+   heading.textContent=studyLabel('title')+' · '+(index+1)+' / '+cards.length;
+   question.textContent=card.prompt;question.hidden=!card.prompt;
+   toggle.textContent=studyLabel(open?'hide':'reveal');
+   next.disabled=cards.length===1;
+   paintCard(image,this.canvas,card.region,open);
+  };
+  const toggle=button(studyLabel('reveal'),()=>{open=!open;draw();});
+  const next=button(studyLabel('next'),()=>{index=(index+1)%page.study!.length;open=false;draw();});
+  const remove=button(studyLabel('remove'),()=>{
+   if(this.page()!==page||this.sharedMode)return;
+   this.remember();page.study=page.study!.filter((_,i)=>i!==index);
+   this.changed();
+   if(!page.study.length){this.review.close();return;}
+   index%=page.study.length;open=false;draw();
+  });
+  actions.append(toggle,next,remove,button('Cerrar',()=>this.review.close()));
+  this.review.replaceChildren(heading,question,image,actions);
+  this.review.setAttribute('aria-label',studyLabel('title'));draw();this.review.showModal();
+ }
+ private updateStudy(page?:InkPage){
+  const disabled=this.sharedMode||!page;
+  this.studyControls.hidden=disabled;
+  const option=this.toolPicker.querySelector<HTMLOptionElement>('option[value=tape]')!;
+  option.disabled=disabled;
+  if(disabled&&this.editor.tool==='tape'){this.toolPicker.value='pen';this.editor.tool='pen';}
+  if(this.review.open&&(disabled||this.reviewPage!==page))this.review.close();
+  if(this.reviewPage?.id!==page?.id){this.prompt.value='';this.feedback.textContent='';}
+  this.reviewPage=page;
+  const count=page?.study?.length??0;
+  this.practice.textContent=studyLabel('practice')+' ('+count+')';
+  this.practice.disabled=!count||!this.editor.backgroundReady;
+ }
+ private reviewPage?:InkPage;
  private field(name:string,control:HTMLElement):HTMLLabelElement{const label=el('label');label.className='sv-ink-field';label.append(el('span',name),control);return label;}
  private iconButton(name:string,icon:string,run:()=>void):HTMLButtonElement{const control=button('',run);control.className='sv-ink-icon-button';setDisplayAttribute(control,'aria-label',msg(name));setDisplayAttribute(control,'title',msg(name));control.append(monoIcon(icon,18));return control;}
  private toggleDrawer(mode:'library'|'options'):void{if(this.drawerMode===mode&&!this.drawer.hidden)this.closeDrawer();else this.showDrawer(mode);}
@@ -154,11 +221,11 @@ export class NotebookPanel {
  private rollbackGesture(){if(this.gesturePage&&this.book){const previous=this.history.get(this.gesturePage)?.pop();const index=this.book.pages.findIndex(p=>p.id===this.gesturePage);if(previous&&index>=0)this.book.pages[index]=previous;this.gesturePage=null;}}
  private remember(){const p=this.page();if(!p)return;if(this.sharedMode){this.sharedBefore={...p,ink:p.ink.slice()};this.sharedBase=this.sharedPage()?structuredClone(this.sharedPage()!):null;}const h=this.history.get(p.id)??[];h.push({...p,ink:p.ink.slice()});if(h.length>40)h.shift();this.history.set(p.id,h);this.redo.set(p.id,[]);}
  private undo(forward:boolean){if(this.sharedMode){void this.undoShared(forward);return;}const p=this.page();if(!p||!this.book)return;const source=forward?this.redo:this.history,target=forward?this.history:this.redo;const previous=source.get(p.id)?.pop();if(!previous)return;target.set(p.id,[...(target.get(p.id)??[]),{...p,ink:p.ink.slice()}]);this.book.pages[this.book.pages.indexOf(p)]=previous;this.changed();}
- private paint(){const pages=this.book?.pages.filter(page=>!page.deleted)??[],index=pages.findIndex(page=>page.id===this.pageId);this.previousPage.disabled=index<=0;this.nextPage.disabled=index<0||index===pages.length-1;this.undoButton.disabled=this.sharedMode?!this.sharedUndo.length:!(this.history.get(this.pageId)?.length);this.redoButton.disabled=this.sharedMode?!this.sharedRedo.length:!(this.redo.get(this.pageId)?.length);const page=this.page();if(!page){this.canvas.getContext('2d')!.clearRect(0,0,768,1024);this.pageList.replaceChildren();return;}this.background.value=page.background;
+ private paint(){const pages=this.book?.pages.filter(page=>!page.deleted)??[],index=pages.findIndex(page=>page.id===this.pageId);this.previousPage.disabled=index<=0;this.nextPage.disabled=index<0||index===pages.length-1;this.undoButton.disabled=this.sharedMode?!this.sharedUndo.length:!(this.history.get(this.pageId)?.length);this.redoButton.disabled=this.sharedMode?!this.sharedRedo.length:!(this.redo.get(this.pageId)?.length);const page=this.page();if(!page){this.updateStudy();this.canvas.getContext('2d')!.clearRect(0,0,768,1024);this.pageList.replaceChildren();return;}this.background.value=page.background;
   if(page.pdf){const key=page.pdf.attachment+':'+page.pdf.page;if(this.pdfKey===key&&this.pdfBackground)this.editor.setBackground(this.pdfBackground);else{this.editor.setBackground(null);void this.loadPdf(page,key);}}
   else if(page.image){const key='image:'+page.id;if(this.pdfKey===key&&this.pdfBackground)this.editor.setBackground(this.pdfBackground);else{this.editor.setBackground(null);void this.loadImage(page,key);}}
   else this.editor.setBackground(null);
-  this.editor.paint();this.pageList.replaceChildren();this.book!.pages.filter(p=>!p.deleted).forEach((p,i)=>{const o=el('option');o.value=p.id;o.textContent=p.title||`${t('Página')} ${i+1}`;this.pageList.append(o);});this.pageList.value=page.id;const text=this.root.querySelector('textarea')!;if(document.activeElement!==text)text.value=this.sharedMode?(this.sharedPage()?.texts.find(t=>t.author===this.ownId())?.text??''):page.text;for(const b of this.root.querySelectorAll('button'))if([t('Subir'),t('Eliminar página'),t('Restaurar páginas')].includes(b.textContent??''))b.disabled=this.sharedMode;
+  this.updateStudy(page);this.editor.paint();this.pageList.replaceChildren();this.book!.pages.filter(p=>!p.deleted).forEach((p,i)=>{const o=el('option');o.value=p.id;o.textContent=p.title||`${t('Página')} ${i+1}`;this.pageList.append(o);});this.pageList.value=page.id;const text=this.root.querySelector('textarea')!;if(document.activeElement!==text)text.value=this.sharedMode?(this.sharedPage()?.texts.find(t=>t.author===this.ownId())?.text??''):page.text;for(const b of this.root.querySelectorAll('button'))if([t('Subir'),t('Eliminar página'),t('Restaurar páginas')].includes(b.textContent??''))b.disabled=this.sharedMode;
  }
  private changed(){if(!this.book)return;if(this.sharedMode){const p=this.page();if(p&&this.sharedBefore&&this.sharedBase){const op=changesForPage(this.sharedBefore,p,this.sharedBase);this.sharedBefore=null;this.sharedBase=null;if(op)void this.queueShared(op);}this.paint();return;}this.paint();const snapshot=structuredClone(this.book);const generation=++this.generation;setDisplayText(this.status,msg('Guardando…'));
   this.pending=this.pending.then(async()=>{if(this.failed)throw new Error(t('No se pudo guardar. Exporta tus cambios.'));if(!this.remoteStore)snapshot.revision=this.revision.get(snapshot.id)??snapshot.revision;const saved=await this.repo!.save(snapshot);this.revision.set(saved.id,saved.revision);if(this.book?.id===saved.id){if(!this.remoteStore||generation===this.generation)this.book.revision=saved.revision;if(this.remoteStore&&generation===this.generation){this.book=saved;this.paint();}}if(generation===this.generation)setDisplayText(this.status,msg('Guardado en este dispositivo'));}).catch(e=>{this.failed=true;this.status.textContent=t(e instanceof DOMException&&e.name==='QuotaExceededError'?'No se pudo guardar. Exporta tus cambios.':e instanceof Error?e.message:'No se pudo guardar. Exporta tus cambios.');});

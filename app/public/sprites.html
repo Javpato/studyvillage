@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'">
+<link rel="icon" href="data:,">
+<title>Sprite gallery · Study Village</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#393950;--pine:#205949;--line:#dcdcd1;--paper:#fffdf6}
+body{margin:0;background:#f3f1e7;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--pine);color:white;border-bottom:5px solid #ffd568}
+.wrap{max-width:1320px;margin:auto;padding:24px clamp(14px,4vw,56px)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1,h2{font: bold clamp(25px,3vw,34px)/1.2 Georgia,serif;overflow-wrap:anywhere}
+h3{font-size:17px}
+small,.tag{font:bold 12px/1.6 monospace;letter-spacing:.09em;text-transform:uppercase}
+header small{color:#ffd568}
+p,code{overflow-wrap:anywhere}
+code{font:14px/1.6 monospace}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #bdc5bb;border-radius:8px;padding:8px 11px;max-width:100%}
+button,select{cursor:pointer;font-weight:600}
+button:hover{background:#fff3d6;border-color:var(--pine)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ce704e;outline-offset:2px}
+.primary{background:#ffd568;color:#343447;border-color:#e4b54a;box-shadow:0 2px #bd8731}
+.grid{display:grid;grid-template-columns: minmax(265px,28%) minmax(0,1fr);gap:22px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 3px #3939500a;min-width:0}
+aside{position:sticky;top:14px}
+#search{width:100%;margin:12px 0 8px}
+#filter{width:100%}
+#list{overflow:auto;max-height:max(260px,calc(100vh - 345px));margin-top:12px;padding:4px}
+#list button{display:flex;text-align:left;align-items:center;gap:10px;width:100%;padding:6px;border-color:transparent;background:transparent;overflow-wrap:anywhere}
+#list button:hover{background:#f3f1e7}
+#list [aria-pressed=true]{background:#e2f1e6;border-color:#73b86b}
+#list code{display:block;font-size:12px}
+canvas,img{image-rendering:pixelated;display:block}
+#list canvas{width:48px;height:48px;flex:none}
+.tag{color:var(--pine);background:#def0df;padding:4px 9px;border-radius:6px}
+.bad,.tag.bad{color:#922f1e;background:#ffe4d7}
+#detail{display:grid;gap:18px;min-width:0}
+#detail[hidden],[hidden]{display:none!important}
+#controls{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+#stage{display:grid;gap:10px;margin-top:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#stage figure:only-child{grid-column:1/-1}
+figure{margin:0;min-width:0;text-align:center}
+figcaption{margin-top:6px;font-weight:600;text-transform:capitalize}
+.mat{background-color:#edf0e7;background-image:conic-gradient(#dfe5da 25%,transparent 0 50%,#dfe5da 0 75%,transparent 0);background-size:24px 24px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden}
+.dark .mat{background:#303044}
+.light .mat{background:#fff3d6}
+#stage .mat{min-height:180px;padding:6px;overflow:auto;place-items:safe center}
+#stage.zoomed canvas{max-width:none}
+#stage canvas,#sheet img{max-width:100%;height:auto}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+#sheet{padding:10px;margin-top:12px}
+#swap{border:2px dashed #99b5a4}
+#swap p,#feedback,#swap .row,#issue{margin-top:12px}
+#swap.over{background:#def0df}
+#feedback{font-weight:600;overflow-wrap:anywhere;color:var(--pine)}
+#feedback.bad{color:#922f1e}
+#notice:not(:empty){margin-bottom:18px}
+@media(max-width:950px){
+.grid{grid-template-columns:1fr}
+aside{position:static}
+#list{max-height:150px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr))}
+}
+@media(max-width:620px){
+.lower{grid-template-columns:1fr}
+.panel{padding:14px}
+#stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stage .mat{min-height:126px}
+}
+</style>
+<header>
+  <div class="wrap row between">
+    <div><small>Study Village &nbsp; / &nbsp; Art tools</small><h1>Sprite gallery</h1></div>
+    <div class="row"><span id="summary" role="status"></span>
+      <button class="primary" id="open">Open sprites folder</button>
+      <input hidden type="file" id="folder" webkitdirectory multiple>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <p id="notice" role="alert"></p>
+  <div class="grid" id="gallery" hidden>
+    <aside class="panel">
+      <div class="row between"><h3>Catalogue</h3><small id="count"></small></div>
+      <input id="search" type="search" aria-label="Search sprites" placeholder="Find by name or file…">
+      <select id="filter" aria-label="Filter catalogue">
+        <option>All sprites</option><option>Characters</option><option>Pets</option>
+        <option>Atlases</option><option>Static</option><option>Issues</option>
+      </select>
+      <div id="list"></div>
+    </aside>
+    <section id="detail" hidden>
+      <div class="panel">
+        <div class="row between"><h2 id="name"></h2><span class="tag" id="status"></span></div>
+        <code id="info"></code>
+        <p id="issue" class="bad" hidden></p>
+        <div id="controls" class="row between">
+          <div class="row" id="motion">
+            <button id="play" class="primary">Pause</button>
+            <button id="step">Step</button>
+            <select id="action" aria-label="Animation"></select>
+            <code id="frame"></code>
+          </div>
+          <div class="row">
+            <select id="zoom" aria-label="Preview scale">
+              <option value="0">Fit</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+            <select id="background" aria-label="Preview background">
+              <option value="">Checker</option><option value="light">Paper</option><option value="dark">Ink</option>
+            </select>
+          </div>
+        </div>
+        <div id="stage"></div>
+      </div>
+      <div class="lower">
+        <div class="panel"><div class="row between"><h3>Full PNG</h3><code id="size"></code></div><div class="mat" id="sheet"></div></div>
+        <div class="panel" id="swap">
+          <h3>Test a replacement</h3>
+          <p id="expected"></p>
+          <p>Drop a PNG here or choose a file. Preview only. Nothing is saved or uploaded. Selecting another sprite clears the swap.</p>
+          <div class="row">
+            <button id="choose" class="primary">Choose PNG</button>
+            <input id="file" hidden type="file" accept="image/png,.png">
+            <button id="reset" hidden>Restore original</button>
+          </div>
+          <div role="status" id="feedback"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const directions = {down:0, left:1, right:2, up:3};
+const dimensions = (w,h) => w + ' × ' + h;
+const title = key => key.replace(/[-_]/g,' ').replace(/w/g,c => c.toUpperCase());
+const positive = n => Number.isInteger(n) && n > 0;
+let entries = [], current, replacement, timer, tick, views, generation = 0, attempt = 0;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function layout(asset) {
+  const {width:w,height:h,frameWidth:fw,frameHeight:fh,animations,directions:rows,fps} = asset;
+  if (fw || fh || animations || rows) {
+    if (!positive(fw) || !positive(fh) || w%fw || h%fh || !Number.isFinite(fps) || fps<=0 ||
+        !Object.keys(directions).every(d => Number.isInteger(rows?.[d]) && rows[d]>=0 && rows[d]<h/fh) ||
+        !animations?.idle || !Object.values(animations).every(seq => Array.isArray(seq) && seq.length &&
+          seq.every(i => Number.isInteger(i) && i>=0 && i<w/fw))) {
+      throw Error('Invalid animation frames, directions or timing in manifest.');
+    }
+    return {kind:'Pets',fw,fh,rows,animations,fps};
+  }
+  // Character and house layouts follow docs/SPRITES.md.
+  if (w===192 && h===256) return {kind:'Characters',fw:64,fh:64,rows:directions,
+    animations:{walk:[0,1,0,2],standing:[0]},fps:6};
+  if (w===640 && h===160) return {kind:'Atlases',fw:160,fh:160};
+  return {kind:'Static',fw:w,fh:h};
+}
+
+async function decode(blob, asset) {
+  if (!blob) throw Error('Missing PNG.');
+  const bytes = new DataView(await blob.slice(0,24).arrayBuffer());
+  if (bytes.byteLength<24 || bytes.getUint32(0)!==0x89504e47 || bytes.getUint32(4)!==0x0d0a1a0a ||
+      bytes.getUint32(12)!==0x49484452) throw Error('Invalid PNG header.');
+  const w = bytes.getUint32(16), h = bytes.getUint32(20);
+  if (w!==asset.width || h!==asset.height)
+    throw Error('Found '+dimensions(w,h)+' px. Expected '+dimensions(asset.width,asset.height)+' px.');
+  const img = new Image();
+  img.alt = asset.file;
+  img.src = URL.createObjectURL(blob);
+  try {
+    await img.decode();
+    if (img.naturalWidth!==w || img.naturalHeight!==h) throw Error();
+    return img;
+  } catch {
+    throw Error('PNG could not be decoded.');
+  } finally {
+    URL.revokeObjectURL(img.src);
+  }
+}
+
+async function load(files) {
+  const id = ++generation;
+  ++attempt;
+  clearInterval(timer);
+  $('gallery').hidden = true;
+  $('notice').textContent = '';
+  $('summary').textContent = 'Checking PNGs…';
+  try {
+    async function read(name) {
+      if (files) return files.get(name);
+      const response = await fetch('./sprites/'+name,{cache:'no-store',redirect:'error'});
+      return response.ok ? response.blob() : null;
+    }
+    const manifest = await read('manifest.json');
+    if (!manifest) throw Error('Missing manifest.json.');
+    const data = JSON.parse(await manifest.text());
+    if (!data || Array.isArray(data) || typeof data!=='object' || !Object.keys(data).length)
+      throw Error('Expected a non-empty sprite catalogue.');
+    const result = await Promise.all(Object.entries(data).map(async ([key,value]) => {
+      const asset = {...value,key,kind:'Issues'};
+      try {
+        if (typeof asset.file!=='string' || !/^[a-z0-9_-]+\.png$/.test(asset.file) ||
+            !positive(asset.width) || !positive(asset.height)) throw Error('Invalid manifest entry.');
+        Object.assign(asset,layout(asset));
+        asset.image = await decode(await read(asset.file),asset);
+      } catch (error) { asset.error = error.message; }
+      return asset;
+    }));
+    if (id!==generation) return;
+    const rank = a => a.key==='protagonist-sheet' ? 0 : a.animations ? 1 : 2;
+    entries = result.sort((a,b) => rank(a)-rank(b) || a.key.localeCompare(b.key));
+    const failed = entries.filter(a=>a.error).length;
+    $('summary').textContent = (entries.length-failed)+' / '+entries.length+' valid'+(failed?' · '+failed+' issues':'');
+    $('search').value = '';
+    $('filter').selectedIndex = 0;
+    $('gallery').hidden = false;
+    current = null;
+    catalogue();
+  } catch (error) {
+    if (id!==generation) return;
+    $('summary').textContent = 'Catalogue unavailable';
+    $('notice').textContent = error.message+' Open the sprites folder containing manifest.json and the PNGs.';
+  }
+}
+
+function paint(canvas,img,column,row) {
+  const {width:w,height:h} = canvas;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  ctx.drawImage(img,column*w,row*h,w,h,0,0,w,h);
+}
+
+function catalogue() {
+  const query = $('search').value.trim().toLowerCase();
+  const filter = $('filter').value;
+  const matches = entries.filter(a => (a.key+' '+a.file).toLowerCase().includes(query) &&
+    (filter==='All sprites' || (filter==='Issues' ? a.error : a.kind===filter)));
+  $('count').textContent = matches.length+' shown';
+  $('list').replaceChildren();
+  for (const a of matches) {
+    const button = document.createElement('button');
+    if (a.image) {
+      const icon = document.createElement('canvas');
+      icon.width = a.fw;
+      icon.height = a.fh;
+      icon.style.objectFit = 'contain';
+      paint(icon,a.image,a.animations?.idle?.[0]??0,a.rows?.down??0);
+      button.append(icon);
+    }
+    const label = document.createElement('span');
+    label.textContent = title(a.key);
+    const meta = document.createElement('code');
+    meta.textContent = a.error ? '⚠ Check asset' : dimensions(a.width,a.height)+' · '+a.kind;
+    if (a.error) meta.className = 'bad';
+    label.append(meta);
+    button.append(label);
+    button.onclick = () => select(a);
+    a.button = button;
+    $('list').append(button);
+  }
+  if (!matches.length) $('list').textContent = 'No matching sprites.';
+  const selected = matches.includes(current) ? current : matches[0];
+  if (current!==selected) select(selected);
+  else if (selected) selected.button.setAttribute('aria-pressed','true');
+}
+
+function select(asset) {
+  ++attempt;
+  clearInterval(timer);
+  current?.button.setAttribute('aria-pressed','false');
+  current = asset;
+  replacement = null;
+  $('detail').hidden = !asset;
+  if (!asset) return;
+  asset.button.setAttribute('aria-pressed','true');
+  $('name').textContent = title(asset.key);
+  $('info').textContent = asset.file+' · '+asset.key;
+  $('issue').hidden = !asset.error;
+  $('issue').textContent = asset.error || '';
+  $('swap').hidden = !asset.fw;
+  $('expected').textContent = 'Required size · '+dimensions(asset.width,asset.height)+' px';
+  $('feedback').textContent = '';
+  $('action').replaceChildren();
+  for (const key of Object.keys(asset.animations || {})) $('action').add(new Option(title(key),key));
+  if (asset.animations?.walk) $('action').value = 'walk';
+  render();
+}
+
+function render() {
+  const {image,fw,fh,rows,kind,width,height} = current;
+  const img = replacement || image;
+  $('reset').hidden = !replacement;
+  $('status').className = img ? 'tag' : 'tag bad';
+  $('status').textContent = replacement ? 'Local preview' : image ? '✓ Size matches' : 'Check original';
+  $('size').textContent = dimensions(width,height)+' px';
+  $('sheet').replaceChildren(img || 'Unavailable');
+  $('controls').hidden = !img;
+  $('motion').hidden = !rows;
+  $('stage').replaceChildren();
+  $('stage').classList.toggle('zoomed', Boolean(+$('zoom').value));
+  clearInterval(timer);
+  if (!img) return;
+  const labels = rows ? Object.keys(directions) : kind==='Atlases' ? ['1','2','3','4'] : [''];
+  views = labels.map((label,i) => {
+    const figure = document.createElement('figure');
+    const mat = document.createElement('div');
+    mat.className = 'mat';
+    const canvas = document.createElement('canvas');
+    canvas.width = fw;
+    canvas.height = fh;
+    canvas.style.width = +$('zoom').value ? fw*+$('zoom').value+'px' : '100%';
+    mat.append(canvas);
+    const caption = document.createElement('figcaption');
+    caption.textContent = label;
+    figure.append(mat,caption);
+    $('stage').append(figure);
+    return column => paint(canvas,img,rows ? column : i,rows?.[label]??0);
+  });
+  tick = 0;
+  animate();
+}
+
+function animate() {
+  clearInterval(timer);
+  $('play').textContent = playing ? 'Pause' : 'Play';
+  const seq = current.animations?.[$('action').value] || [0];
+  function draw() {
+    const column = seq[tick%seq.length];
+    views.forEach(view => view(column));
+    $('frame').textContent = 'Col '+(column+1)+' · '+dimensions(current.fw,current.fh);
+  }
+  draw();
+  if (playing && seq.length>1) timer = setInterval(()=>{ tick++; draw(); },1000/current.fps);
+}
+
+async function swap(file) {
+  if (!file || !current?.fw) return;
+  const id = ++attempt;
+  $('feedback').className = '';
+  $('feedback').textContent = 'Checking…';
+  try {
+    const img = await decode(file,current);
+    if (id!==attempt) return;
+    replacement = img;
+    render();
+    $('feedback').textContent = 'Previewing '+file.name+' · Size matches';
+  } catch (error) {
+    if (id!==attempt) return;
+    $('feedback').className = 'bad';
+    $('feedback').textContent = error.message+' Preview unchanged.';
+  }
+}
+
+$('open').onclick = () => $('folder').click();
+$('folder').onchange = event => {
+  const files = new Map();
+  for (const file of event.target.files)
+    if (file.webkitRelativePath.split('/').length===2) files.set(file.name,file);
+  event.target.value = '';
+  load(files);
+};
+$('search').oninput = $('filter').onchange = catalogue;
+$('action').onchange = () => { tick = 0; animate(); };
+$('play').onclick = () => { playing = !playing; animate(); };
+$('step').onclick = () => { playing = false; tick++; animate(); };
+$('zoom').onchange = render;
+$('background').onchange = () => $('detail').className = $('background').value;
+$('choose').onclick = () => $('file').click();
+$('file').onchange = event => { swap(event.target.files[0]); event.target.value = ''; };
+$('reset').onclick = () => select(current);
+$('swap').ondragover = event => { event.preventDefault(); $('swap').classList.add('over'); };
+$('swap').ondragleave = () => $('swap').classList.remove('over');
+$('swap').ondrop = event => {
+  event.preventDefault();
+  $('swap').classList.remove('over');
+  swap(event.dataTransfer.files[0]);
+};
+if (location.protocol==='file:') {
+  $('notice').textContent = 'Open the sprites folder beside this page to read manifest.json and its PNGs locally. Files stay on this device.';
+} else load();
+</script>
+</html>

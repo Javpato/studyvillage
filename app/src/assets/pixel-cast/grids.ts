@@ -31,9 +31,7 @@ export const hairParts:Record<string,string[]>={
  spiky:['.....o....o.....','..o.ohho.ohho...','.ohooHHhoHHHhoo.','ohHHHHHHHHHHHHho']
 };
 export const hats:Record<string,string[]>={
- cap:['.....ooooooo.....','...ooaaaaAAAoo...','..oaAAAAAAAAAao..','.oaAAAAAAAAAAaao.','.oaaaaaaaaaaaaao.','..ooooooooooooooo'],
  beanie:['......ooooo......','....ooAAAAAoo....','...oAAAAAAAAAo...','..oAAAAAAAAAAAo..','..oaaaaaaaaaaao..','..oAaAaAaAaAaAo..','...ooooooooooo...'],
- beret:['....oooooooo.....','..ooAAAAAAAAoo...','.oAAAAAAAAAAAAo..','.oAAAAAAAAAAAao..','..oaaaaaaaaaao...','...oooooooooo....'],
  explorer:['.....ooooooo.....','....oAAAAAAAao...','...oAAAAAAAAAao..','...oaaaaaaaaaao..','.ooAAAAAAAAAAAoo.','oAAAAAAAAAAAAAAAo','.ooooooooooooooo.'],
  crown:['..o....o....o....','..oA..oAo..oAo...','..oAooAAAooAAo...','..oAAAAAAAAAAo...','..oaaAaaaAaaao...','...oooooooooo....']
 };

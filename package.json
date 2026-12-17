@@ -32,7 +32,10 @@
     "windows:build": "npm run build && node scripts/build-installer.mjs windows",
     "mac:build": "npm run build && node scripts/build-installer.mjs macos",
     "test:webkit": "playwright test --config app/playwright.webkit.config.ts",
-    "mac:arm64:build": "npm run build && node scripts/build-installer.mjs macos"
+    "mac:arm64:build": "npm run build && node scripts/build-installer.mjs macos",
+    "check:plan": "node scripts/check-development-plan.mjs",
+    "check:contracts": "npm run check:plan && node --test scripts/tests/*.test.mjs && node scripts/check-asset-contracts.mjs",
+    "precheck": "npm run check:contracts"
   },
   "dependencies": {
     "@capacitor/core": "8.6.0",
@@ -41,6 +44,7 @@
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "peerjs": "1.5.5",
+    "ts-fsrs": "^6.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

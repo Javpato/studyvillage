@@ -1,4 +1,4 @@
-import { msg, t, defaultText, setDisplayText, setDisplayAttribute, getLocale, formatDate, type DisplayText } from '../i18n';
+import { msg, t, defaultText, setDisplayText, setDisplayAttribute, getLanguage, type DisplayText } from '../i18n';
 import { AI_FEATURES, LocalOllama, type AiFeature } from '../../../packages/runtime/src/ai/local-ollama';
 import { openExternal } from '../../../packages/runtime/src/local-bridge/external';
 import { errorMessage } from '../errors/messages';
@@ -8,8 +8,36 @@ export class OllamaSetupPanel {
  readonly root = el('section', '', 'sv-study-workspace sv-ollama-setup');
  private message = ''; private busy = false; private generation = 0;
  constructor(private ai: LocalOllama, private close: () => void) { setDisplayAttribute(this.root, 'aria-label', msg('Configurar Ollama')); }
- mount(container: HTMLElement): void { container.replaceChildren(this.root); this.render(); }
- unmount(): void { this.generation++; if (this.root.isConnected) this.ai.cancel(); this.root.remove(); }
+ private off?: () => void;
+ private diagnostics = el('p', '', 'sv-feedback');
+ mount(container: HTMLElement): void {
+  this.off?.();
+  this.off = this.ai.subscribeDiagnostics(() => this.updateDiagnostics());
+  container.replaceChildren(this.root);
+  this.render();
+ }
+ unmount(): void {
+  this.generation++;
+  this.off?.();
+  this.off = undefined;
+  if (this.busy && this.root.isConnected) this.ai.cancel();
+  this.root.remove();
+ }
+ private updateDiagnostics(): void {
+  const { active, live, background, interruptions, last } = this.ai.diagnostics();
+  const labels = {
+   en: ['Idle', 'Live queued', 'Background queued', 'Interruptions', 'Last request'],
+   fr: ['En attente', 'En direct en attente', 'En arrière-plan en attente', 'Interruptions', 'Dernière demande'],
+   es: ['En reposo', 'En directo en cola', 'En segundo plano en cola', 'Interrupciones', 'Última solicitud'],
+  }[getLanguage()];
+  const state = active ? `${t(AI_FEATURES[active])} (${this.ai.modelFor(active)})` : labels[0];
+  const parts = [state, `${labels[1]} ${live}`, `${labels[2]} ${background}`, `${labels[3]} ${interruptions}`];
+  if (last) {
+   const result = last.result === 'ok' ? '✓' : errorMessage(new AppError(last.result));
+   parts.push(`${labels[4]} · ${t(AI_FEATURES[last.feature])} · ${last.elapsedMs} ms · ${result}`);
+  }
+  this.diagnostics.textContent = parts.join(' · ');
+ }
  private async run(fn: () => Promise<void>): Promise<void> {
   if(this.busy)return; this.busy=true; this.message='Comprobando…'; this.render(); const generation=this.generation;
   try { await fn(); if(generation===this.generation)this.message='Configuración comprobada y guardada en este equipo.'; }
@@ -18,6 +46,9 @@ export class OllamaSetupPanel {
  }
  private render(): void {
   this.root.replaceChildren(); const head=el('header'); head.append(el('h2',msg('Configurar Ollama')),button(msg('Cerrar'),this.close)); this.root.append(head,el('p',msg('Ollama es opcional: ayuda a preparar materiales de estudio y bots de Gartic. Requiere instalar Ollama y configurar un modelo compatible. Sin él puedes estudiar, dibujar, usar el reloj y jugar con los bots normales.')));
+  this.diagnostics.setAttribute('role','status');
+  this.updateDiagnostics();
+  this.root.append(this.diagnostics);
   if(!this.ai.configurable()) {
    this.root.append(el('p',this.ai.sharedMode()?msg('La IA compartida pertenece al anfitrión. Solo el contenido que elijas se envía a su equipo.'):msg('Ollama local está disponible en la aplicación de escritorio. Un anfitrión móvil no ofrece IA compartida.')));
    for(const [key,name]of Object.entries(AI_FEATURES))this.root.append(el('p',msg('{feature}: {status}',{feature:msg(name),status:this.ai.isReady(key as AiFeature)?msg('Lista para usar.'):msg('No disponible')})));

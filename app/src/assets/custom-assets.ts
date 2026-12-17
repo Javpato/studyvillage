@@ -2,6 +2,7 @@ import { FURNITURE_KINDS } from '../../../packages/core/src/house/furniture';
 import type { FurnitureKind } from '../../../packages/core/src/protocol/types';
 
 import { DEFAULT_APPEARANCE, normalizeAppearance, type AvatarAppearance, type HairStyle, type AvatarAccessory } from './appearance';
+import { starterHeadwear } from './pixel-cast/duck';
 export type { HairStyle, AvatarAccessory } from './appearance';
 export type AvatarCustomization = AvatarAppearance;
 
@@ -37,7 +38,7 @@ export const HAIR_COLORS = ['#2a2018', '#5a4530', '#a84a32', '#d9a441', '#3b6e8c
 
 const STORAGE_KEY = 'studyvillage-custom-assets-v1';
 
-const DEFAULT_AVATAR: AvatarCustomization = { ...DEFAULT_APPEARANCE };
+const DEFAULT_AVATAR: AvatarCustomization = { ...DEFAULT_APPEARANCE, headwear: starterHeadwear };
 
 let currentPack: AssetPackManifest = {
   schemaVersion: 1,

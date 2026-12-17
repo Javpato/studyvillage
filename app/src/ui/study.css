@@ -94,3 +94,9 @@
 }
 .sv-ollama-setup code { display:block;padding:14px;border-radius:10px;background:var(--paper-soft);color:var(--wood-dark);overflow-wrap:anywhere;user-select:all; }
 .sv-ollama-setup a { color:var(--accent-leaf);text-decoration-thickness:1px;text-underline-offset:3px; }
+
+.sv-study-schedule { font-size:.9rem;line-height:1.55;color:var(--text-muted); }
+.sv-study-library > .sv-study-card:has(.sv-study-schedule) { aspect-ratio:auto; }
+.sv-study-ratings { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;margin-top:26px; }
+.sv-study-ratings button { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;white-space:normal; }
+.sv-study-ratings small { font-size:.85rem;font-weight:400; }

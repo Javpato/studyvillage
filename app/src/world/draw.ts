@@ -7,7 +7,7 @@ import type { AvatarCustomization } from '../assets/custom-assets';
 import { type PublicIdentity, type Position } from '../../../packages/core/src/protocol/types';
 import {
   PALETTE, animClock, contactShadow, drawAvatar, drawTree, fill,
-  glowPool, hash01, ipx, paintSceneFade, plate, reducedMotion, seed, shade, text, trackCharacter,
+  glowPool, hash01, ipx, paintSceneFade, plate, reducedMotion, seed, shade, trackCharacter,
 } from '../ui/art';
 import { drawPortalSign, WORLD_AREAS } from './areas';
 import { PARCELS, WORLD_TREES, type OccupiedParcel } from './model';
@@ -170,7 +170,24 @@ export function paintEmptyPlotSource(ctx: CanvasRenderingContext2D, x: number, y
   contactShadow(ctx, signX, signY + 28, 8, 0.26);
 }
 
-function paintEmptyPlot(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,slot:number):void{const asset=sprite('plot-empty');if(asset)ctx.drawImage(asset,x-7,y-6);else paintEmptyPlotSource(ctx,x,y,w,h,slot);const signX=x+w/2,signY=y+h/2-10;text(ctx,t('PARCELA {n}',{n:slot+1}),signX,signY-1,PALETTE.paper[1],8);text(ctx,t('Disponible'),signX,signY+9,shade(moss1,40),8);}
+function paintEmptyPlot(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, slot: number): void {
+  const asset = sprite('plot-empty');
+  if (asset) ctx.drawImage(asset, x - 7, y - 6);
+  else paintEmptyPlotSource(ctx, x, y, w, h, slot);
+
+  const cx = x + w / 2;
+  const cy = Math.round(y + h / 2 - 10);
+  ctx.save();
+  ctx.fillStyle = PALETTE.paper[0];
+  ctx.font = '700 8px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = asset ? 66 : 58;
+  ctx.fillText(t('PARCELA {n}', { n: slot + 1 }), cx, cy - 5, width);
+  ctx.fillStyle = moss1;
+  ctx.fillText(t('Disponible'), cx, cy + 5, width);
+  ctx.restore();
+}
 
 export function paintResidentialGround(ctx:CanvasRenderingContext2D):void{paintGrass(ctx);paintPaths(ctx);paintPlaza(ctx);}
 function terrain(occupied: readonly OccupiedParcel[]): HTMLCanvasElement | null {
@@ -417,6 +434,20 @@ export function drawWorld(
   const ground = terrain(occupied);
   if (ground) ctx.drawImage(ground, 0, 0, W, H);
   else { paintGrass(ctx); paintPaths(ctx); paintPlaza(ctx); }
+
+  // Reflections sit on the south channel, clear of the bridge and lily pads.
+  if (sprite('terrain-residential')) {
+    ctx.save();
+    ctx.fillStyle = '#fffbd5';
+    for (const x of [6, 82, 132, 282, 362, 438, 568, 666, 748]) {
+      const phase = (Math.floor(time * 4) + x / 2) % 12;
+      if (phase > 3) continue;
+      const y = 418 + (x % 10);
+      ctx.fillRect(x, y, 6, 2);
+      if (phase === 1) ctx.fillRect(x + 2, y - 2, 2, 6);
+    }
+    ctx.restore();
+  }
 
   for (const portal of WORLD_AREAS.residential.portals) {
     drawPortalSign(ctx, portal, portal.id === nearbyPortalId);

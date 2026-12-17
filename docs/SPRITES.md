@@ -37,3 +37,16 @@ Builds fingerprint the manifest and PNG bytes (`scripts/sprite-revision.mjs`) an
 The loader validates each pet entry, sheet geometry, direction/frame ranges, scale and footprint. Missing files, bad dimensions or invalid metadata produce a warning identifying the asset and a visible procedural species/house/bowl fallback from `app/src/assets/pet-assets.ts`. This fallback is a recovery path; normal artwork remains entirely in the manifest. World rendering sorts pets with furniture and avatars by their ground baseline. Regression journeys assert actual stage-canvas rendering, not just menu portraits.
 
 Pet expression update: side views are three-quarter views with two eyes; back views remain eyeless. `python3 scripts/create-pet-sprites.py --sheets-only` deliberately regenerates only pet sheets and their manifest entries, preserving furniture artwork. Rabbit `jump` frames omit a baked shadow; `jumpHeight` (logical pixels, default 32) lifts the sprite over its ground shadow, with reduced-motion support. `ballIdle` / `ballWalk` select hamster ball art independently of its behavior. Optional `jump` and ball mappings fall back to `ability`, then `idle`; recovery art includes the hamster ring. Normal builds never regenerate artwork.
+
+### Willowbrook
+
+Open `sprites.html` on the development server for previews. Change the actual PNG in
+`app/public/sprites`, run `npm run check:contracts` and rebuild. Guides in the world
+use their individual 64×64 icons. The protagonist sheets are reference exports.
+The wardrobe reads `hat-cap.png` and `hat-beret.png` directly. Each layer has three
+32×32 frames stacked down, right and up. Left mirrors right. Leave the top row
+transparent for walking. Magenta #ff00ff takes the selected dye and #800080 its
+shade. Other colors stay fixed. Additional hat IDs use the same hat- prefix.
+Run `node scripts/export-duck-cast.mjs` only to deliberately replace the entire cast
+from source. It overwrites manual edits. Likewise `scripts/willowbrook.py` is a
+source tool for the residential assets.
