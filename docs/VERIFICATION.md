@@ -1,3 +1,31 @@
+# Willowbrook candidate — 17 December 2026
+
+[17d77af](https://github.com/Javpato/studyvillage/commit/17d77af19b66929b326f810f56c582eabb007072) pushed to main.
+[Pages workflow](https://github.com/Javpato/studyvillage/actions/runs/50170453513) completed successfully. Web deployment only. No native release.
+Passed contract checks (147 PNGs), focused unit tests, typecheck and translation coverage.
+Full check passed 596 app and 39 server tests, type checking, translations and PWA/server builds.
+Chromium had 15 passes, two packaged desktop skips and one old hatless default assertion.
+The corrected reset assertion and mobile layout passed on rerun. Actual PNG swap reached
+the stage with unchanged player data. See [village](images/willowbrook/village.png)
+and [study phone](images/willowbrook/study-phone.png).
+
+## Follow-up candidate
+
+Independent review identified cross-user cancellation, organizer changes, server
+disconnects and unmasked PDF/share copies. Corrections applied. Added a backup
+round trip for two learners and a browser test for PDF visual cards rated with FSRS.
+Notebook browser, TypeScript, scheduler, job isolation, hat swap and phone checks passed.
+Pending integrated build, final web workflow and live two-client reconnect verification.
+
+Ollama 0.40.23 was installed separately on Linux with 4B retained, server stopped.
+The 9B run took 24.5 s per card and 31.2 s per quiz. Correct selected answer manually
+verified after the first assertion assumed country names always appear in the question.
+The 4B cold probe exceeded 60 s. After extending setup only it took 75.8 s, then
+5.7 s for one card and 7.1 s for one question using 21/33 GPU layers. Single synthetic
+English geography sample. Different startup and prompt settings, no statistical comparison.
+No real handwriting, sustained workload or voice benchmark. Local total 5.8 GiB.
+See [tasks](tasks.json) for outstanding integration and expansion work.
+
 # Published dev.12 — 16 November 2026
 
 **[StudyVillage v1.0.0-dev.12](https://github.com/Javpato/studyvillage/releases/tag/v1.0.0-dev.12) is verified and published** with Windows x64 EXE, Linux x64 AppImage, universal macOS DMG and Android APK. Published at 00:53:46 UTC. Source/tag: [`de7e90af5dd6f7181ff883f7c80ceac7ca56eaf6`](https://github.com/Javpato/studyvillage/commit/de7e90af5dd6f7181ff883f7c80ceac7ca56eaf6). [Release workflow 43780818916](https://github.com/Javpato/studyvillage/actions/runs/43780818916) and [Pages 43780818849](https://github.com/Javpato/studyvillage/actions/runs/43780818849) succeeded. This remains a development prerelease. Changes were pushed normally to the existing `main`; no divergent branch or open PR required a separate merge.

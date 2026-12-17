@@ -73,5 +73,9 @@ try{
  assert.equal(await pixel(),255);
  await page.getByText('Reveal',{exact:true}).click();
  assert.equal(await pixel(),0);
+ await page.locator('.sv-study-review > div').first().getByRole('button').nth(2).click();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('studyvillage-fsrs-v1')));
+ assert.equal(saved.reviews[0].rating,3);
+ assert.ok(saved.reviews[0].deckId.startsWith('ink:'));
  console.log('Notebook study browser checks passed');
 }finally{await browser?.close();await server.close();}

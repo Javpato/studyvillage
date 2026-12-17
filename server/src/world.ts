@@ -581,10 +581,12 @@ class ActivityRoom {
     } catch (error) { this.deliver(from, JSON.stringify({ t: 'error', m: error instanceof Error ? error.message.slice(0, 200) : 'Error' })); }
   }
   leave(id: string): void {
+    if(this.channel==='study' && !this.watchers.includes(id)) return;
+    if(this.channel==='study') this.engine.apply(id,{kind:'leave'},this.now());
     if(this.channel==='werewolves'||this.channel==='tetris'){try{this.engine.apply(id,this.channel==='werewolves'?{kind:'leave'}:{type:'leave'},this.now());}catch{/* A spectator has no participant to remove. */}}
     const wasOrganizer = this.organizer() === id;
     this.watchers = this.watchers.filter(w => w !== id);
-    if (wasOrganizer||this.channel==='werewolves'||this.channel==='tetris') {
+    if (wasOrganizer||this.channel==='study'||this.channel==='werewolves'||this.channel==='tetris') {
       // AI belongs to the server and continues while other participants remain.
       this.publish(this.now());
     }

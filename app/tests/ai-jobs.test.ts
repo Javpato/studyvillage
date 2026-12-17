@@ -90,3 +90,43 @@ it('bounds background work, reserves live capacity and cancels all on dispose', 
  ai.dispose();
  await Promise.all([...jobs,live].map(p => expect(p).rejects.toMatchObject({code:'cancelled'})));
 });
+
+it('allows a cold Qwen probe, limits generated cards and separates timeout from cancellation', async()=>{
+ const model='qwen3.5:4b';
+ const deadlines:number[]=[];
+ const timeout=vi.spyOn(AbortSignal,'timeout').mockImplementation(ms=>{
+   deadlines.push(ms);
+   return ms===60000 ? AbortSignal.abort() : new AbortController().signal;
+ });
+ vi.stubGlobal('localStorage',{getItem:()=>null,setItem:()=>{}});
+ vi.stubGlobal('fetch',async(url:string,init:RequestInit)=>{
+   if(url.endsWith('/tags'))return Response.json({models:[{name:model,digest:'abc'}]});
+   if(url.endsWith('/show'))return Response.json({capabilities:[]});
+   const request=JSON.parse(String(init.body));
+   expect(request.think).toBe(false);
+   expect(request.format.properties.cards.maxItems).toBe(1);
+   init.signal?.throwIfAborted();
+   return Response.json({response:JSON.stringify({cards:[card('example')]})});
+ });
+ const ai=new LocalOllama(()=>true);
+ try{
+   await ai.detect();ai.setFeature('flashcards',true);
+   await ai.verify('flashcards');
+   await expect(ai.cards('example',3,'en')).rejects.toMatchObject({code:'ai-response'});
+   expect(deadlines.slice(-2)).toEqual([150000,60000]);
+ }finally{ai.dispose();timeout.mockRestore();vi.unstubAllGlobals();}
+});
+
+it('cancels a single study draft without aborting another draft of the same kind',async()=>{
+ const ai=new LocalOllama(()=>false);
+ const fetchDraft=vi.fn().mockImplementationOnce(async(_,signal:AbortSignal)=>{
+   await new Promise(resolve=>signal.addEventListener('abort',resolve));
+   return {cards:[card('stale')]};
+ }).mockResolvedValue({cards:[card('retained')]});
+ ai.setRemote(status,fetchDraft);
+ const first=ai.cards('one',1,'en',{requestId:'a'});
+ const second=ai.cards('two',1,'en',{requestId:'b'});
+ ai.cancelDraft('a');
+ await expect(first).rejects.toMatchObject({code:'cancelled'});
+ await expect(second).resolves.toMatchObject([{question:'retained'}]);
+});

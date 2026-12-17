@@ -108,3 +108,19 @@ describe('FSRS review', () => {
     }
   });
 });
+
+it('round trips both learners through backup validation and rejects a corrupted schedule',async()=>{
+  const {parseBackup}=await import('../../packages/runtime/src/storage/backup');
+  const {newLocalData}=await import('../../packages/runtime/src/storage/local-store');
+  const f=fixture();
+  f.open('first').rate('d','a',Rating.Good,now);
+  f.open('second').rate('d','a',Rating.Again,now);
+  const raw={format:'studyvillage-backup',version:1,createdAt:1,local:newLocalData(),
+    values:Object.fromEntries(f.data),notebooks:{notebooks:[],attachments:[]}};
+  const parsed=await parseBackup(JSON.stringify(raw));
+  expect(JSON.parse(parsed.values[fsrsStorageKey])).toEqual(f.saved());
+  const broken=f.saved();
+  broken.reviews[0].card.due='invalid';
+  raw.values[fsrsStorageKey]=JSON.stringify(broken);
+  await expect(parseBackup(JSON.stringify(raw))).rejects.toThrow();
+});

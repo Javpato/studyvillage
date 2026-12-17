@@ -118,37 +118,40 @@ export class LocalOllama {
   if (needsVision) await this.perform(feature, 'Describe esta imagen brevemente: {"text":"descripción"}.', textResult, [visionTest()], true);
   if (feature === 'sprites') await this.perform(feature, 'Crea un sprite de planta de 16x16 usando índices de paleta -1 a 11. Incluye width:16, height:16, palette (12 colores hex), pixels (256 índices), label.', aiPixelSpriteGridSchema, [], true);
   else if (feature === 'gartic') await this.perform(feature, 'Dibuja un cuadrado en JSON: {"drawing":{"strokes":[{"c":"#000000","w":4,"p":[10,10,50,10,50,50,10,50,10,10]}]}}.', drawingResult, [], true);
-  else if (feature === 'flashcards') await this.perform(feature, 'Genera una tarjeta sobre estudiar. Devuelve cards con question, answer, difficulty:"easy", tags:[].', cardResponse, [], true);
-  else if (feature === 'quizzes') await this.perform(feature, 'Genera una pregunta sencilla sobre estudiar. Devuelve questions con text, choices (2 respuestas distintas), correctChoice (índice) y explanation.', quizResponse, [], true);
+  else if (feature === 'flashcards') await this.perform(feature, 'Return one short flashcard about 2+2. Use difficulty "easy" and empty tags.', cardResponse.extend({cards:cardResponse.shape.cards.max(1)}), [], true);
+  else if (feature === 'quizzes') await this.perform(feature, 'Return one short quiz on 2+2 with two choices. Use a zero-based correctChoice.', quizResponse.extend({questions:quizResponse.shape.questions.max(1)}), [], true);
   else if (feature === 'board') await this.perform(feature, 'Explica cómo sumar en dos pasos. Devuelve steps y hint.', aiBoardTutorResponseSchema, [], true);
   else await this.perform(feature, 'Devuelve la fórmula de una suma en latex envuelto en $$ y summary en español.', aiBoardLatexResponseSchema, [], true);
   if (revision !== this.revision || model !== this.modelFor(feature) || cancellation !== (this.cancellations.get(feature) || 0)) throw new AppError('cancelled');
   const next = this.getConfig(); next.features[feature] = { ...next.features[feature], enabled: true, model: next.features[feature]?.model || '', verifiedDigest: this.models.get(model) || undefined };
   this.save(next); this.ready.add(feature); this.emit();
  }
+ cancelDraft(id:string): void {
+  this.jobs.cancel(job=>job.person===undefined && job.id===id);
+ }
  cancel(feature?: AiFeature): void { for (const key of feature ? [feature] : Object.keys(AI_FEATURES) as AiFeature[]) this.cancellations.set(key, (this.cancellations.get(key) || 0)+1); this.jobs.cancel(job => !feature || job.feature === feature); }
  dispose(): void { this.revision++; this.cancel(); this.listeners.clear(); }
  async requestJson(prompt: string, images: string[] = []): Promise<unknown> { return this.perform('gartic', prompt, drawingOrTextResult, images); }
  async cards(material: string, count: number, locale = 'es', options: StudyBatch<FlashcardItem> = {}): Promise<FlashcardItem[]> {
   const token = this.cancellations.get('flashcards');
-  return studyBatches<FlashcardItem>('flashcards', material, count, locale, flashcardItemSchema, options,
-   () => token !== this.cancellations.get('flashcards'), async prompt => {
-    const response = await this.perform('flashcards', prompt, cardResponse);
+  return studyBatches<FlashcardItem>('flashcards', material, count, locale, flashcardItemSchema, {...options,batchSize:this.modelFor('flashcards').startsWith('qwen3.5:')?1:4},
+   () => token !== this.cancellations.get('flashcards'), async (prompt,size) => {
+    const response = await this.perform('flashcards', prompt, this.remoteStatus ? cardResponse : cardResponse.extend({cards:cardResponse.shape.cards.max(size)}),[],false,options.requestId?{id:options.requestId}:undefined);
     return response.cards.map(card => ({ ...card, id: crypto.randomUUID(), topic: studyLanguage(locale).topic }));
    });
  }
  async questions(material: string, count: number, locale = 'es', options: StudyBatch<QuizQuestion> = {}): Promise<QuizQuestion[]> {
   const token = this.cancellations.get('quizzes');
-  return studyBatches<QuizQuestion>('quizzes', material, count, locale, quizQuestionSchema, options,
-   () => token !== this.cancellations.get('quizzes'), async prompt => {
-    const response = await this.perform('quizzes', prompt, quizResponse);
+  return studyBatches<QuizQuestion>('quizzes', material, count, locale, quizQuestionSchema, {...options,batchSize:this.modelFor('quizzes').startsWith('qwen3.5:')?1:4},
+   () => token !== this.cancellations.get('quizzes'), async (prompt,size) => {
+    const response = await this.perform('quizzes', prompt, this.remoteStatus ? quizResponse : quizResponse.extend({questions:quizResponse.shape.questions.max(size)}),[],false,options.requestId?{id:options.requestId}:undefined);
     return response.questions.map(question => ({ ...question, id: crypto.randomUUID() }));
    });
  }
  latex(text: string, prompt: string, image: string): Promise<z.infer<typeof aiBoardLatexResponseSchema>> { return this.perform('boardVision', `Convierte a LaTeX en latex y summary. Contexto: ${text.slice(0,8000)}. Petición: ${prompt.slice(0,500)}`, aiBoardLatexResponseSchema, [image.replace(/^data:image\/png;base64,/, '')]); }
  tutor(text: string[], prompt: string): Promise<z.infer<typeof aiBoardTutorResponseSchema>> { return this.perform('board', `Explica en steps y hint en español. Contenido: ${JSON.stringify(text).slice(0,8000)}. Petición: ${prompt.slice(0,500)}`, aiBoardTutorResponseSchema); }
  async sprite(kind: string, prompt: string): Promise<{dataUrl: string}> { const grid = await this.perform('sprites', `Crea pixel art de ${kind}: ${prompt.slice(0,500)}. Sprite 16x16, pixels:256 índices -1 a 11, palette:12 colores hex, width:16,height:16,label.`, aiPixelSpriteGridSchema); return { dataUrl: renderPixelGridToPngDataUrl(grid) }; }
- private async perform<T>(feature: AiFeature, prompt: string, schema: z.ZodType<T>, images: string[] = [], verifying = false, owner?: {person:string;id:string}): Promise<T> {
+ private async perform<T>(feature: AiFeature, prompt: string, schema: z.ZodType<T>, images: string[] = [], verifying = false, owner?: {person?:string;id:string}): Promise<T> {
   if (!verifying && !this.isReady(feature)) throw new AppError('ai-unavailable');
   try {
    return await this.jobs.schedule({ feature, ...owner }, async controller => {
@@ -171,10 +174,13 @@ export class LocalOllama {
   this.history = this.history.filter(t => Date.now()-t < 60000);
   if (!verifying && this.history.length >= 20) throw new AppError('ai-busy');
   this.history.push(Date.now());
-  const token = this.revision; const timer = setTimeout(() => controller.abort(), 60000);
+  const token = this.revision;
+  // A cold model may take longer than a full warm request to map into GPU memory.
+  const deadline = AbortSignal.timeout(verifying ? 150000 : 60000);
+  const signal = AbortSignal.any([controller.signal,deadline]);
   try {
-   const response = await fetch(`${BASE}/api/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-    body: JSON.stringify({ model: this.modelFor(feature), prompt: prompt.slice(0,12000), ...(images.length ? { images } : {}), stream: false, format: z.toJSONSchema(schema), options: { temperature: 0.2, num_predict: feature === 'sprites' ? 3000 : 2400 } }) });
+   const response = await fetch(`${BASE}/api/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+    body: JSON.stringify({ model: this.modelFor(feature), ...(this.modelFor(feature).startsWith('qwen3') ? {think:false} : {}), prompt: prompt.slice(0,12000), ...(images.length ? { images } : {}), stream: false, format: z.toJSONSchema(schema), options: { temperature: 0.2, num_predict: feature === 'sprites' ? 3000 : 2400 } }) });
    if (!response.ok) throw new AppError('ai-response');
    const body = await response.text(); if (body.length > 160000) throw new AppError('ai-response');
    const envelope = JSON.parse(body) as { response?: string }; const result = schema.parse(JSON.parse(envelope.response || ''));
@@ -182,10 +188,11 @@ export class LocalOllama {
    return result;
   } catch (error) {
    if (controller.signal.aborted) throw new AppError('cancelled');
+   if (deadline.aborted) throw new AppError('ai-response');
    if (error instanceof TypeError) { this.reachable = false; this.ready.clear(); this.emit(); throw new AppError('ai-unavailable'); }
    if (error instanceof AppError) throw error;
    throw new AppError('ai-response');
-  } finally { clearTimeout(timer); }
+  }
  }
 }
 const drawingResult = z.object({ drawing: z.object({ strokes: z.array(z.object({ c: z.string().regex(/^#[0-9a-f]{6}$/i), w: z.number().min(1).max(48), p: z.array(z.number().min(0).max(640)).min(4).max(1000).refine(p => p.length%2===0 && p.every((v,i) => i%2===0 || v<=400)) })).min(1).max(100) }) });

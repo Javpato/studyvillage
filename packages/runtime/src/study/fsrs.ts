@@ -2,7 +2,6 @@ import { createEmptyCard, fsrs, Rating, type Grade } from 'ts-fsrs';
 import { z } from 'zod';
 import { AppError } from '../../../core/src/errors';
 import type { KeyValueStore } from '../../../core/src/storage';
-import type { FlashcardDeck } from '../../../core/src/study/library';
 
 export { Rating };
 export const fsrsStorageKey = 'studyvillage-fsrs-v1';
@@ -25,7 +24,7 @@ export const fsrsStorageSchema = z.strictObject({
   version: z.literal(1), legacyOwner: learner.nullable(), reviews: z.array(reviewSchema),
 }).refine(data => new Set(data.reviews.map(r => idOf(r.learnerId, r.deckId, r.cardId))).size === data.reviews.length);
 
-type Deck = Pick<FlashcardDeck, 'id' | 'cards'>;
+type Deck = {id:string;cards:readonly {id:string}[]};
 function legacyMap(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
 }

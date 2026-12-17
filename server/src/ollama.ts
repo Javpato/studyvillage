@@ -54,7 +54,7 @@ export class ServerOllama implements AiProvider {
       if(controller.signal.aborted)throw new AiError('cancelled');
       const schema=aiResults[input.feature];
       const envelope=z.object({response:z.string().max(150000)}).parse(await this.json('/api/generate',{
-        model:this.config.model,prompt:input.prompt,images:input.images,stream:false,
+        model:this.config.model,...(this.config.model.startsWith('qwen3') ? {think:false} : {}),prompt:input.prompt,images:input.images,stream:false,
         format:z.toJSONSchema(schema),options:{temperature:0.2,num_predict:input.feature==='sprites'?3000:2400},
       },controller.signal));
       const result=schema.parse(JSON.parse(envelope.response));

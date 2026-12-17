@@ -43,7 +43,7 @@ export class StudyPanel {
  }
  mount(container:HTMLElement):void{
   this.mounted=true;container.replaceChildren(this.root);
-  this.off.push(this.ctx.room.subscribe((view,error)=>{if(error)this.fail(error);if((this.mode==='group'||(this.mode==='play'&&!this.solo))&&view){const signature=JSON.stringify({...view,remainingMs:0});if(signature!==this.lastView){this.lastView=signature;this.render();}}}));
+  this.off.push(this.ctx.room.subscribe((view,error)=>{if(error)this.fail(error);if((this.mode==='group'||(this.mode==='play'&&!this.solo))&&view){const signature=JSON.stringify({...view,remainingMs:0,canLead:this.ctx.room.canLead()});if(signature!==this.lastView){this.lastView=signature;this.render();}}}));
   this.off.push(this.ctx.ai.subscribe(()=>{if(this.mode!=='notebook'&&this.mode!=='edit'&&this.mode!=='quiz-edit')this.render();else this.root.querySelectorAll<HTMLElement>('[data-ai-feature]').forEach(e=>{e.querySelector<HTMLElement>('[data-unavailable]')!.hidden=this.ctx.ai.isReady(e.dataset.aiFeature as AiFeature);});}));
   this.clock=setInterval(()=>{
    if(Date.now()>=this.nextReviewAt)this.render();
@@ -283,13 +283,16 @@ export class StudyPanel {
  private aiCreator(parent:HTMLElement,feature:'flashcards'|'quizzes',id:string):void{
   const key=JSON.stringify([this.ctx.actor().id,feature,id]);
   const retained=this.drafts.get(key);
-  if(retained){parent.append(retained);return;}
+  if(retained){retained.querySelector<HTMLElement>('[data-unavailable]')!.hidden=this.ctx.ai.isReady(feature);parent.append(retained);return;}
   const panel=el('details');panel.dataset.aiFeature=feature;panel.append(el('summary',feature==='flashcards' ? msg('Crear tarjetas con IA') : msg('Crear preguntas con IA')));
   const unavailable=el('p',msg('Ollama no está disponible. Comprueba la conexión desde su mueble de configuración.'));
   unavailable.dataset.unavailable='';unavailable.hidden=this.ctx.ai.isReady(feature);panel.append(unavailable);
   const material=this.input(msg('Material de estudio'),'',8000,panel,true);const count=el('input');count.type='number';count.min='1';count.max='100';count.value='1';panel.append(field(msg('Cantidad'),count));
   const preview=el('div','','sv-ai-preview');const status=el('p','','sv-feedback');status.setAttribute('role','status');status.hidden=true;
-  const cancel=button(msg('Cancelar solicitud'),()=>this.ctx.ai.cancel(feature));
+  let checkpoint:(FlashcardItem|QuizQuestion)[]=[];
+  let previous='';
+  const requestId=crypto.randomUUID();
+  const cancel=button(msg('Cancelar solicitud'),()=>this.ctx.ai.cancelDraft(requestId));
   cancel.hidden=true;
   const generate=button(msg('Generar borrador'),()=>{
    const text=material.value.trim(),n=Number(count.value);
@@ -300,12 +303,17 @@ export class StudyPanel {
    this.drafts.set(key,panel);
    generate.disabled=material.disabled=count.disabled=true;cancel.hidden=false;
    setDisplayText(status,msg('Preparando un borrador…'));preview.replaceChildren();
-   const onProgress=(draft:unknown[])=>{status.textContent=t('Preparando un borrador…')+' '+draft.length+' / '+n;};
-   void (feature==='flashcards'?this.ctx.ai.cards(text,n,getLocale(),{onProgress}):this.ctx.ai.questions(text,n,getLocale(),{onProgress})).then(items=>{
+   const locale=getLocale();
+   const signature=JSON.stringify([text,n,locale]);
+   if(signature!==previous)checkpoint=[];
+   previous=signature;
+   const onProgress=(draft:(FlashcardItem|QuizQuestion)[])=>{checkpoint=draft;status.textContent=t('Preparando un borrador…')+' '+draft.length+' / '+n;};
+   void (feature==='flashcards'?this.ctx.ai.cards(text,n,locale,{requestId,onProgress,resume:checkpoint as FlashcardItem[]}):this.ctx.ai.questions(text,n,locale,{requestId,onProgress,resume:checkpoint as QuizQuestion[]})).then(items=>{
+    checkpoint=[];
     if(!panel.isConnected)this.ctx.notify(t('Revisa el borrador antes de añadirlo.'));
     setDisplayText(status, msg('Revisa el borrador antes de añadirlo.'));for(const item of items)preview.append(el('article','question'in item ? `${item.question}\n${item.answer}` : msg("{p0}\n{p1}\nCorrecta: {p2}", { p0: item.text, p1: item.choices.join(' · '), p2: item.choices[item.correctChoice] }),'sv-study-card'));
     preview.append(button(msg('Añadir a mi biblioteca'),()=>this.run(()=>{if(feature==='flashcards'){const deck=this.ctx.library.getDeck(id)!;if(deck.cards.length+items.length>100)throw new AppError('invalid','El mazo no puede tener más de 100 tarjetas.');this.ctx.library.saveDeck({...deck,cards:[...deck.cards,...items as FlashcardItem[]],updatedAt:Date.now()});}else{const quiz=this.ctx.library.getQuiz(id)!;if(quiz.questions.length+items.length>100)throw new AppError('invalid','El quiz no puede tener más de 100 preguntas.');this.ctx.library.saveQuiz({...quiz,questions:[...quiz.questions,...items as QuizQuestion[]],updatedAt:Date.now()});}this.drafts.delete(key);}),true),button(msg('Descartar borrador'),()=>{this.drafts.delete(key);preview.replaceChildren();status.hidden=true;}));
-   }).catch(e=>{this.drafts.delete(key);status.textContent=errorMessage(e);status.hidden=false;if(!panel.isConnected)this.ctx.notify(status.textContent);}).finally(()=>{generate.disabled=material.disabled=count.disabled=false;cancel.hidden=true;});
+   }).catch(e=>{if(!checkpoint.length)this.drafts.delete(key);status.textContent=errorMessage(e)+(checkpoint.length?' · '+checkpoint.length+' / '+n:'');status.hidden=false;if(!panel.isConnected)this.ctx.notify(status.textContent);}).finally(()=>{generate.disabled=material.disabled=count.disabled=false;cancel.hidden=true;});
   });panel.append(generate,cancel,status,preview);parent.append(panel);
  }
 }

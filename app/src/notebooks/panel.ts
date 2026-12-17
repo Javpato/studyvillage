@@ -1,3 +1,5 @@
+import {Rating,StudySchedule} from '../../../packages/runtime/src/study/fsrs';
+import {browserKeyValue} from '../../../packages/runtime/src/storage/key-value';
 import {studyLimit,type StudyCard,type Region} from '../../../packages/documents/src/study';
 import {label as studyLabel,paintCard} from './study';
 import type {NotebookStore} from '../companion/notebook-port';
@@ -112,7 +114,15 @@ export class NotebookPanel {
   this.editor.hideAnswers();
   const heading=el('h3'),image=el('canvas'),question=el('p'),actions=el('div');
   heading.setAttribute('aria-live','polite');
-  let index=0,open=false;
+  const learner=this.ownId()||'local-host';
+  const deckId='ink:'+this.book!.id+':'+page.id;
+  const ratings=el('div');
+  let schedule:StudySchedule|undefined;
+  try { if(!this.remoteAuthor)schedule=new StudySchedule(browserKeyValue,learner,[]); }
+  catch { this.feedback.textContent=studyLabel('storage'); }
+  const plan=()=>schedule?.plan({id:deckId,cards:page.study??[]});
+  const first=plan()?.order[0];
+  let index=Math.max(0,page.study.findIndex(c=>c.id===first)),open=false;
   const draw=()=>{
    const cards=page.study!;
    const card=cards[index];
@@ -121,6 +131,22 @@ export class NotebookPanel {
    toggle.textContent=studyLabel(open?'hide':'reveal');
    next.disabled=cards.length===1;
    paintCard(image,this.canvas,card.region,open);
+   ratings.replaceChildren();
+   if(open&&schedule){
+    const preview=schedule.preview(deckId,card.id);
+    for(const [grade,text] of [[Rating.Again,'Reintentar'],[Rating.Hard,'Difícil'],[Rating.Good,'Lo sabía'],[Rating.Easy,'Fácil']] as const){
+     const choice=button(text,()=>{
+      if(!schedule||this.page()!==page||this.sharedMode||learner!==(this.ownId()||'local-host'))return;
+      try{ schedule.rate(deckId,card.id,grade); }
+      catch{ratings.textContent=studyLabel('storage');return;}
+      const due=plan()?.order[0];
+      if(!due){this.review.close();return;}
+      index=page.study!.findIndex(c=>c.id===due);open=false;draw();
+     });
+     choice.title=preview[grade].card.due.toLocaleString();
+     ratings.append(choice);
+    }
+   }
   };
   const toggle=button(studyLabel('reveal'),()=>{open=!open;draw();});
   const next=button(studyLabel('next'),()=>{index=(index+1)%page.study!.length;open=false;draw();});
@@ -132,7 +158,7 @@ export class NotebookPanel {
    index%=page.study.length;open=false;draw();
   });
   actions.append(toggle,next,remove,button('Cerrar',()=>this.review.close()));
-  this.review.replaceChildren(heading,question,image,actions);
+  this.review.replaceChildren(heading,question,image,ratings,actions);
   this.review.setAttribute('aria-label',studyLabel('title'));draw();this.review.showModal();
  }
  private updateStudy(page?:InkPage){
@@ -189,6 +215,7 @@ export class NotebookPanel {
  private async sharePage():Promise<void>{
   const page=this.page();if(!page||!this.sharedClient||!this.getView()?.network.sessionId){setDisplayText(this.status,msg('Entra en una aldea para compartir una página.'));return;}
   this.cancel();await this.pending;if(this.failed)return;
+  if(page.study?.length&&!window.confirm(studyLabel('unmask')))return;
   let copy=copyPage(page);
   if(page.pdf){const canvas=document.createElement('canvas');await this.pdf.paint(page.pdf.attachment,page.pdf.page,await this.repo!.attachment(page.pdf.attachment),canvas);const ctx=canvas.getContext('2d')!;for(const ink of page.ink)drawInk(ctx,ink);ctx.fillStyle='#24402f';ctx.font='18px sans-serif';page.text.split('\n').forEach((line,i)=>ctx.fillText(line,32,48+i*26,704));copy={...newPage(page.title),image:canvas.toDataURL('image/png'),background:'blank'};}
   const operation:InkOperation={id:crypto.randomUUID(),kind:'page.create',page:{id:copy.id,title:copy.title,background:copy.background,ink:copy.ink,text:copy.text,...(copy.image?{image:copy.image}:{})}};
@@ -253,6 +280,6 @@ export class NotebookPanel {
  private async imageSurface(source:string):Promise<HTMLCanvasElement>{const image=new Image();image.src=source;await image.decode();const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,768,1024);ctx.drawImage(image,0,0,768,1024);return canvas;}
  private async loadImage(page:InkPage,key:string):Promise<void>{const generation=++this.paintGeneration;try{const canvas=await this.imageSurface(page.image!);if(generation!==this.paintGeneration||this.page()?.id!==page.id)return;this.pdfKey=key;this.pdfBackground=canvas;this.paint();}catch{setDisplayText(this.status,msg('Copia no válida.'));}}
  private async importPdf(file:File){try{if(file.size>20*1024*1024)throw new Error('El PDF supera 20 MiB.');await this.pending;if(this.failed)return;const bytes=new Uint8Array(await file.arrayBuffer()),id=crypto.randomUUID();const pdf=await this.pdf.open(id,bytes);const book=newNotebook(file.name.slice(0,100));book.pages=Array.from({length:pdf.numPages},(_,i)=>({...newPage(),background:'blank',pdf:{attachment:id,page:i+1}}));await this.repo!.attach(id,bytes);this.select(book);this.changed();await this.pending;await this.refreshList();}catch(e){this.status.textContent=String(e);}}
- private async exportPdf(){if(!this.book||!this.repo)return;try{const book=structuredClone(this.book);const {PDFDocument}=await import('pdf-lib');const doc=await PDFDocument.create();for(const page of book.pages.filter(p=>!p.deleted)){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d')!;drawPage(ctx,page);if(page.image){ctx.drawImage(await this.imageSurface(page.image),0,0);for(const ink of page.ink)drawInk(ctx,ink);ctx.fillStyle='#24402f';ctx.font='18px sans-serif';page.text.split('\n').forEach((line,i)=>ctx.fillText(line,32,48+i*26,704));}if(page.pdf){await this.pdf.paint(page.pdf.attachment,page.pdf.page,await this.repo.attachment(page.pdf.attachment),canvas);for(const ink of page.ink)drawInk(ctx,ink);ctx.fillStyle='#24402f';ctx.font='18px sans-serif';page.text.split('\n').forEach((line,i)=>ctx.fillText(line,32,48+i*26,704));}const png=await doc.embedPng(canvas.toDataURL());doc.addPage([768,1024]).drawImage(png,{x:0,y:0,width:768,height:1024});}downloadLocal(book.title+'.pdf',new Blob([(await doc.save()).slice().buffer],{type:'application/pdf'}));}catch(e){this.status.textContent=String(e);}}
+ private async exportPdf(){if(!this.book||!this.repo)return;if(this.book.pages.some(p=>p.study?.length)&&!window.confirm(studyLabel('unmask')))return;try{const book=structuredClone(this.book);const {PDFDocument}=await import('pdf-lib');const doc=await PDFDocument.create();for(const page of book.pages.filter(p=>!p.deleted)){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=1024;const ctx=canvas.getContext('2d')!;drawPage(ctx,page);if(page.image){ctx.drawImage(await this.imageSurface(page.image),0,0);for(const ink of page.ink)drawInk(ctx,ink);ctx.fillStyle='#24402f';ctx.font='18px sans-serif';page.text.split('\n').forEach((line,i)=>ctx.fillText(line,32,48+i*26,704));}if(page.pdf){await this.pdf.paint(page.pdf.attachment,page.pdf.page,await this.repo.attachment(page.pdf.attachment),canvas);for(const ink of page.ink)drawInk(ctx,ink);ctx.fillStyle='#24402f';ctx.font='18px sans-serif';page.text.split('\n').forEach((line,i)=>ctx.fillText(line,32,48+i*26,704));}const png=await doc.embedPng(canvas.toDataURL());doc.addPage([768,1024]).drawImage(png,{x:0,y:0,width:768,height:1024});}downloadLocal(book.title+'.pdf',new Blob([(await doc.save()).slice().buffer],{type:'application/pdf'}));}catch(e){this.status.textContent=String(e);}}
  dispose(){this.unsubscribePencil();this.sharedClient?.dispose();this.editor.dispose();void this.pdf.close();this.cancel();this.root.remove();void this.pending.finally(()=>this.repo?.close());}
 }

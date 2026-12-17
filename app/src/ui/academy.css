@@ -54,3 +54,24 @@
 .sv-academy .sv-study-ratings button:first-child{border-bottom-color:#b74333}
 .sv-academy .sv-study-ratings button:nth-child(2){border-bottom-color:#de9c36}
 .sv-academy .sv-study-ratings button:last-child{border-bottom-color:#5874af}
+@media (max-width:640px) {
+  .sv-academy.sv-study-workspace .sv-study-portals {
+    grid-template-columns:1fr;
+    margin:16px auto;
+    gap:20px;
+  }
+  .sv-academy.sv-study-workspace .sv-study-portals .sv-study-portal {
+    display:grid;
+    grid-template-columns:76px 1fr;
+    grid-template-rows:auto auto;
+    text-align:left;
+    justify-items:start;
+    gap:4px 12px;
+    aspect-ratio:auto;
+    min-height:128px;
+    padding:16px 16px 16px 20px;
+  }
+  .sv-academy .sv-study-portal > .sv-study-sprite {grid-row:1/3;width:76px}
+  .sv-academy .sv-study-portal strong {align-self:end}
+  .sv-academy .sv-study-portal > span:last-child {align-self:start;text-align:left}
+}

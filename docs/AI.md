@@ -35,3 +35,19 @@ For Gartic, bots execute scoped game jobs. They must not submit late results int
 ## Testing and limitations
 
 Use `ai.test.ts`, `shared-ai.test.ts`, `server/tests/ollama.test.ts` and the desktop setup browser fixtures. Cover malformed JSON, schema-valid but unusable answers, duplicate choices, missing models, unauthorized guests, timeouts, cancellation and shutdown. Protocol fixtures validate integration without consuming actual model resources. They do not measure real-model quality, hardware throughput or factual reliability.
+
+## Background drafts
+
+Personal drafts keep their panel while navigating within the current session.
+Live board and Gartic work can interrupt background batches. Completed items
+stay in memory. Retry with unchanged material, language and count to reuse
+partial progress. Reloading clears unsaved drafts. Local Qwen3.5 requests use
+one study item per batch, other models up to four. The material field is still
+limited to 8,000 characters. Up to 100 items may be requested within library
+capacity and provider rate limits. Only approved results are saved.
+
+The optional Linux installation lives outside the repository. See
+[local controls](../scripts/local-ai/README.md). To explicitly exercise
+a running local installation with synthetic material, run
+`node scripts/local-ai/benchmark.mjs qwen3.5:4b` from the repository root.
+This runs actual inference but does not change application preferences.

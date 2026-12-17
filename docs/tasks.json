@@ -4,7 +4,7 @@
     "owner": "lead",
     "objective": "Review the task checker and CI integration",
     "priority": 1,
-    "status": "review",
+    "status": "verified",
     "depends": [],
     "paths": [
       "scripts/check-development-plan.mjs",
@@ -25,14 +25,16 @@
     ],
     "acceptance": [
       "npm run check:contracts"
-    ]
+    ],
+    "reviewer": "Laplace",
+    "evidence": "Independent review after ownership and reviewer-case fixes. npm run check:contracts and Pages build passed."
   },
   {
     "id": "cast",
     "owner": "art",
     "objective": "Review duck-hat character replacements",
     "priority": 2,
-    "status": "review",
+    "status": "verified",
     "depends": [],
     "paths": [
       "app/src/assets/pixel-cast",
@@ -54,11 +56,15 @@
       "app/public/sprites/heroine-sheet.png",
       "app/public/sprites/protagonist-sheet.png",
       "app/public/sprites/hat-cap.png",
-      "app/public/sprites/hat-beret.png"
+      "app/public/sprites/hat-beret.png",
+      "app/tests/e2e/pet-expressions.spec.ts",
+      "app/tests/e2e/willowbrook.spec.ts"
     ],
     "acceptance": [
       "Preview all directions and swap a guide PNG"
-    ]
+    ],
+    "reviewer": "lead",
+    "evidence": "Native sheets inspected, 96 poses checked, wardrobe and rendered replacement passed in Chromium."
   },
   {
     "id": "village",
@@ -89,7 +95,7 @@
     "owner": "notebook",
     "objective": "Review diagram masking on PDF and ink pages",
     "priority": 4,
-    "status": "review",
+    "status": "verified",
     "depends": [],
     "paths": [
       "app/src/notebooks",
@@ -99,14 +105,16 @@
     ],
     "acceptance": [
       "Reveal, save, reload and export"
-    ]
+    ],
+    "reviewer": "lead",
+    "evidence": "Chromium PDF selection, reveal, tape, undo and FSRS rating persistence passed."
   },
   {
     "id": "review",
     "owner": "learning",
     "objective": "Review FSRS and backup compatibility",
     "priority": 5,
-    "status": "review",
+    "status": "verified",
     "depends": [],
     "paths": [
       "packages/runtime/src/study",
@@ -115,7 +123,9 @@
     ],
     "acceptance": [
       "Round-trip two learner histories"
-    ]
+    ],
+    "reviewer": "lead",
+    "evidence": "10 FSRS tests include two-learner backup round trip. Chromium study workspace and links passed."
   },
   {
     "id": "teams",
@@ -127,7 +137,8 @@
     "paths": [
       "packages/core/src/minigames/study-quiz.ts",
       "app/src/ui/team-quiz.ts",
-      "app/tests/team-quiz.test.ts"
+      "app/tests/team-quiz.test.ts",
+      "server/src/world.ts"
     ],
     "acceptance": [
       "Compare scores in two clients after reconnect"
@@ -156,14 +167,16 @@
     "owner": "frontend",
     "objective": "Inspect downloadable sprite previews",
     "priority": 7,
-    "status": "review",
+    "status": "verified",
     "paths": [
       "app/public/sprites.html"
     ],
     "acceptance": [
       "Preview a local sheet with no upload"
     ],
-    "depends": []
+    "depends": [],
+    "reviewer": "lead",
+    "evidence": "Offline Chromium/WebKit replacement and restore checks passed. Independent review found no gallery blocker."
   },
   {
     "id": "desk",
@@ -187,7 +200,7 @@
   {
     "id": "gallery",
     "owner": "art",
-    "objective": "Implement visual sprite catalogue and swappable layers",
+    "objective": "Expand replaceable layers beyond the duck hats and gallery",
     "priority": 9,
     "status": "planned",
     "depends": [

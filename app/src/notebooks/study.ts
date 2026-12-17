@@ -2,6 +2,8 @@ import type { Region } from '../../../packages/documents/src/study';
 import {getLanguage} from '../i18n';
 
 const labels={
+ storage:['No se pudo guardar el repaso.','Review could not be saved.','Impossible d’enregistrer la révision.'],
+ unmask:['Las respuestas tapadas serán visibles. ¿Continuar?','Covered answers will be visible. Continue?','Les réponses masquées seront visibles. Continuer ?'],
  tape:['Cinta','Tape','Ruban'],
  title:['Tarjetas visuales','Visual flashcards','Cartes visuelles'],
  help:['Con Cinta, arrastra para tapar y toca para revelar. Cada cinta crea una tarjeta. Con Lazo, rodea una respuesta y crea una tarjeta aquí. Las tarjetas siguen el contenido de la página.',

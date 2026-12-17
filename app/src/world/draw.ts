@@ -324,7 +324,7 @@ function paintHouse(ctx:CanvasRenderingContext2D,item:OccupiedParcel,time:number
   const {x,y,w,h,slot}=item.parcel,warm=item.house.theme==='peach',trim=warm?'#9c5340':'#27584a';
   const asset=sprite(`house-exterior-${warm?'peach':'mint'}`);
   if(asset){const frame=Math.floor(time/0.78)%4;ctx.drawImage(asset,frame*160,0,160,160,x-16,y-56,160,160);}else paintHouseSource(ctx,item,time);
-  drawWorldLabel(ctx,defaultText(item.house.name.trim()),x+w/2,y+26,w+24);
+  drawWorldLabel(ctx,defaultText(item.house.name.trim()),x+w/2,slot<3?y-30:y+h+12,w+24);
   const tagY=slot<3?y+h+16:y-22;
   drawWorldLabel(ctx,item.isOwn?t('TU CASA'):defaultText(item.name),item.parcel.doorX,tagY,160);
 }
