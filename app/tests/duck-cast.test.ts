@@ -17,6 +17,20 @@ describe('duck hats', () => {
       .toMatchObject({headwear:'none', eyewear:'square'});
   });
 
+  it.each(['cap','beret','explorer','beanie','crown'])('keeps %s dyes independent', headwear => {
+    const look = normalizeAppearance({headwear, headwearColor:'#123456', hairColor:'#234567',
+      outfitColor:'#345678', pantsColor:'#456789', skinTone:'#56789a'});
+    const colors = new Map<number,string>();
+    const ctx = {
+      fillStyle:'', save(){}, restore(){},
+      fillRect(x:number,y:number){colors.set(y*32+x,this.fillStyle);},
+    };
+    paintHuman(ctx as unknown as CanvasRenderingContext2D,look,'down');
+    expect([...colors.values()]).toEqual(expect.arrayContaining([
+      look.headwearColor,look.hairColor,look.outfitColor,look.pantsColor,look.skinTone,
+    ]));
+  });
+
   it.each(Object.keys(CAST_PRESETS))('%s keeps its duck in frame through every step', name => {
     const look = normalizeAppearance(CAST_PRESETS[name]);
     const hat = look.headwear;
@@ -35,6 +49,10 @@ describe('duck hats', () => {
         left = false;
         pixels.clear();
         paintHuman(ctx as unknown as CanvasRenderingContext2D, look, direction, step);
+        // Feet stay at y=26 and the two steps alternate the supporting foot.
+        const sole = [...pixels.keys()].filter(k => Math.floor(k / 32) === 26);
+        expect(sole.some(k => (left ? 31 - k % 32 : k % 32) < 16)).toBe(step !== 2);
+        expect(sole.some(k => (left ? 31 - k % 32 : k % 32) >= 16)).toBe(step !== 1);
         const colors = new Set(pixels.values());
         expect(colors.has(duckColors[hat].Y)).toBe(true);
         expect(colors.has(look.headwearColor)).toBe(true);

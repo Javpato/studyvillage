@@ -1,7 +1,7 @@
 // Render only the existing human assets with the live wardrobe painter.
 import { build } from 'vite';
 import { chromium } from '@playwright/test';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const [bundle] = await build({
@@ -35,21 +35,19 @@ try {
     for(const hat of ['cap','beret']){
       const sheet=document.createElement('canvas');sheet.width=32;sheet.height=96;
       const ctx=sheet.getContext('2d');
-      const colors={...cast.duckColors[hat],...cast.billColors,o:'#302c40',A:'#ff00ff',a:'#800080'};
       for(const [row,view] of ['down','right','up'].entries()){
-        const grid=(rows,x,y)=>rows.forEach((line,j)=>[...line].forEach((key,i)=>{
-          if(colors[key]){ctx.fillStyle=colors[key];ctx.fillRect(x+i,row*32+y+j,1,1);}
-        }));
-        grid(cast.duck[view],6,1);
-        if(hat==='beret')grid(cast.bow,view==='up'?20:6,2);
-        else grid(cast.tuft,10,1);
+        cast.paintDuck(ctx,hat,view,row*32,'#ff00ff','#800080');
       }
       files['hat-'+hat]=png(sheet);
     }
     return files;
   });
   for (const [name, data] of Object.entries(files)) {
-    await writeFile(new URL('../app/public/sprites/' + name + '.png', import.meta.url), Buffer.from(data, 'base64'));
+    const url = new URL('../app/public/sprites/' + name + '.png', import.meta.url);
+    const bytes = Buffer.from(data, 'base64');
+    if (process.argv.includes('--check')) {
+      if (!bytes.equals(await readFile(url))) throw new Error('Cast export differs: ' + name);
+    } else await writeFile(url, bytes);
   }
 } finally {
   await browser.close();

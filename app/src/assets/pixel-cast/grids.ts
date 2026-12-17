@@ -1,52 +1,114 @@
-/** Hand-authored logical pixels. '.' is transparent; palette letters are material roles.
- * Shared 32×32 canvas, foot pivot (16,26). Top-left lighting. No filtered edges.
- */
+/** One letter per logical pixel. Dots reveal lower layers. Light falls from upper left.
+ * Head starts at (7,2), shoulders at (9,15), soles at y=26. */
+const crown = [
+ '......oooooo......',
+ '....ooHHHHHHoo....',
+ '..ooHHIIHHHHHhoo..',
+ '..oHIIHHHIIHHHho..',
+ '.oHIHHHHHHHHHHhho.',
+ '.oHHHHHHhHHHHHHho.',
+];
 export const heads = {
- down: [
- '......oooooo......','....oohhhHHHoo....','...ohhHHHHHHHho...','..ohhHHHHHHHHHho..',
- '..ohHHHHHHHHHHho..','.ohHHHHHHHHHHHHho.','.ohHHHhhHHHhhhHho.',
- '.ohhhsSSsssSSshho.','..ohsSSSSSSSSsho..','.osssSoSSSSoSssso.',
- '.osSsSoSSSSoSsSso.','..ossSSSSSSSSsso..','...osSSSssSSSso...','....ossSSSSsso....','......osssso......'],
- up: [
- '......oooooo......','....oohhhHHHoo....','...ohhHHHHHHHho...','..ohhHHHHHHHHHho..',
- '..ohHHHHHHHHHHho..','.ohHHHHHHHHHHHHho.','.ohHHHHHHHHHHHHho.',
- '.ohHHHHHHHHHHHHho.','..ohHHHHHHHHHHho..','.oshHHHHHHHHHhhso.',
- '.osshhHHHHHHhhSso.','..oshhhhhhhhhhso..','...ohhhhhhhhhho...','....ohhhhhhho.....','......osssso......'],
- right: [
- '.....ooooooo......','...oohhHHHHHoo....','..ohhHHHHHHHHho...','..ohHHHHHHHHHHho..',
- '.ohHHHHHHHHHHHho..','.ohHHHHHHHHHHHho..','.ohHHHHHHHHhhho...',
- '.ohHHHHHHhssSSo...','.ohHHHHHhssSSSo...','.ohhHHHhssSoSSSo..',
- '..ohhhhosSSoSSSso.','...ohhssSSSSSSso..','...ohhssSSSSSso...','....ohhssssso.....','......ossso.......']
+ down: [...crown,
+ 'oHHHIHHhhHHHhHHhho',
+ 'oHhHHHhsHHHhsHHhho',
+ '.ohHHhsShhSSShHho.',
+ '.ohHhWoSSSSWoShho.',
+ '.osHSooSSSSooShso.',
+ '.osSSoeSSSSoeSsso.',
+ '..osrrSSSSSSrrso..',
+ '...osSSSddSSSso...',
+ '....oosSSSSsoo....',
+ '......oooooo......'],
+ up: [...crown,
+ 'oHHHIIHHHHHIHHHhho',
+ 'oHIHHHHHHHHHHHHhho',
+ '.oHHHHHHHHHHHHhho.',
+ '.oHHHhHHHHHHhHhho.',
+ '.osHHhHHHhHHhHhso.',
+ '.oshHhhHHhHHhhhso.',
+ '..ohhhhhHhhHhhho..',
+ '...ohhhhohhhoho...',
+ '....ooohsshooo....',
+ '......oooooo......'],
+ right: [...crown,
+ 'oHHHIHHHHHHhHHHhho',
+ 'oHIHHHHHHHhhHHhho.',
+ '.oHHHHHHHhsshhso..',
+ '.oHHHhHHhSSSWoSo..',
+ '.ohHhsHhSSSSooSso.',
+ '.ohhsSshSSSSoeSSo.',
+ '..ohhssSSSrrSSso..',
+ '...ohhhssSSSSdo...',
+ '....oohhssssoo....',
+ '......oooooo......']
 };
+const boots = ['..oPPpoopPPo..','..owwdo.odwo..','..oooo..oooo..'];
 export const bodies={
- down:['....osssso....','..ooTSSSSToo..','.oLTTToTTTTTo.','oLTTTTWTTTTtto','oTTTTTWTTTTtto','osSTTTWTTTTsso','osSTTTWTTTTsso','.ooTTTWTTTtoo.','..oppppppppo..','..oPPpoPPppo..','..oPPo.oPPpo..','..oooo.ooooo..'],
- up:['....osssso....','..ooTTTTTToo..','.oLTTTTTTTTTo.','oLTTTTTTTTTtto','oTTTTTTTTTTtto','osSTTTTTTTTsso','osSTTTTTTTTsso','.ooTTTTTTTtoo.','..oppppppppo..','..oPPpoPPppo..','..oPPo.oPPpo..','..oooo.ooooo..'],
- right:['....ossso.....','...oTTTTToo...','..oLTTTTTTTo..','..oTTtTTTTTto.','..oTTtTTTTTto.','..oTTtsSTTTto.','..oTTtsSTTTo..','...oTTssTTo...','...opppppo....','...oPPppPo....','...oPPopPoo...','...oooo.ooo...']
+ down:[
+ '....osssso....',
+ '..ooTSSSSToo..',
+ '.oLLTWWWWTTto.',
+ 'oLLTtTWWTtTTto',
+ 'oTTtTTTTTTtTto',
+ 'oWWtTTTTTTtWwo',
+ 'oSstTTTLTTtsso',
+ '.oottttttttoo.',
+ '..opPPddPPpo..',...boots],
+ up:[
+ '....osssso....',
+ '..ooTTTTTToo..',
+ '.oLLLttttTTto.',
+ 'oLLtTTTTTTtTto',
+ 'oTTtTLTTTTtTto',
+ 'oWWtTTTTTTtWwo',
+ 'oSstTTTTTTtsso',
+ '.oottttttttoo.',
+ '..opPPppPPpo..',...boots],
+ right:[
+ '....ossso.....',
+ '...oTTTTToo...',
+ '..oLLTTTTWWo..',
+ '..oLTLLtTTWto.',
+ '..oTtTTTtTTto.',
+ '..ottWWwtTTto.',
+ '..ottSSstTTo..',
+ '...otosottoo..',
+ '...opPPPppo...',
+ '...oPPppPPo...',
+ '...odwo.odwo..',
+ '...oooo.oooo..']
 };
 export const hairParts:Record<string,string[]>={
- long:['ohh.............ho','ohh.............ho','ohh.............ho','ohh.............ho','ohhh...........hho','ohhho.........hhho','.oooo.........ooo.'],
- ponytail:['...ooo','..ohHho','..ohHho','...ohho','...ohho','....oo'],
- bun:['.oooo.','ohHHho','ohHHho','.ohho.'],
- curly:['..oo..ooo..oo..','oohHooHHHooHHoo','ohHHHHHHHHHHHho','.hHHHHHHHHHHHh.'],
- spiky:['.....o....o.....','..o.ohho.ohho...','.ohooHHhoHHHhoo.','ohHHHHHHHHHHHHho']
+ long:['oHHh..........HHho','oIHh..........HHho','oHHh..........Hhho','oHhh..........Hhho','oHHh..........Hhho','oHHh..........hhho','ohHHh........hHhho','ohHhho......ohHhho','.ohho........ohho.','..oo..........oo..'],
+ cascade:['oHHHHHHHHHHHHhho','oHIHHHHHIIHHHhho','oHHHHhHHHHHhHhho','ohHHHhHHhHHhHhho','ohHhhhhHhHhhhhho','.ohhhohhhhhhoho.','..ooo.oooooo.o..'],
+ lock:['oHHHHHho','oHIHHHho','oHHHhHho','ohHHhho.','ohhhho..','.ohoo...','..o.....'],
+ ponytail:['..oooo..','.oHIIHo.','oHIHHHho','oHHHhHho','.ohHHhho','..oHHhho','..oHIHho','..oHHhho','.oHHhho.','ohhhho..','.oooo...'],
+ bun:['..oooo..','.oHIIHo.','oHIHHHho','oHHHhHho','ohHHhhho','.ohhhho.','..owwo..'],
+ curly:['..ooo..oooo..ooo..','.oHIHooHIIHooHIHo.','oHHHHHHHHHHHHHHHho','ohHhHHhHHHhHHhHHho','.ohhHHHHHHHHHHhho.'],
+ curl:['.oo.','oIHo','oHho','.oHo','oHho','.oo.'],
+ spiky:['.....o....oo......','..o.ohho.oHho..o..','.ohooHHhoHIHhooho.','oHIHHHHHHHHHHHHHho','.oHHHHHHHHHHHHhho.'],
+ tips:['o...','oHoo','.oHh','ohhh','.oo.']
 };
 export const hats:Record<string,string[]>={
- beanie:['......ooooo......','....ooAAAAAoo....','...oAAAAAAAAAo...','..oAAAAAAAAAAAo..','..oaaaaaaaaaaao..','..oAaAaAaAaAaAo..','...ooooooooooo...'],
- explorer:['.....ooooooo.....','....oAAAAAAAao...','...oAAAAAAAAAao..','...oaaaaaaaaaao..','.ooAAAAAAAAAAAoo.','oAAAAAAAAAAAAAAAo','.ooooooooooooooo.'],
- crown:['..o....o....o....','..oA..oAo..oAo...','..oAooAAAooAAo...','..oAAAAAAAAAAo...','..oaaAaaaAaaao...','...oooooooooo....']
+ beanie:['.......ooo........','......oWwwo.......','.....ooowooo......','...ooAAaaAAAoo....','..oAVAVAVAaAAao...','.oAVAVAVAAaAaAao..','.oaAaAaAaAaAaAao..','oVVAAAAAAAAAAAAaao','oAAAAAAaaaaWwwaaao','.oooooooooooooooo.'],
+ explorer:['.....oooooooo.....','....oVVVAAAaao....','...oVAAaaaAAaao...','...oVAAAAAAAaao...','..oddddddWwddddo..','.ooAAAAAAddAAAaoo.','oVVVAAAAAAAAAaaaao','.oaaaaaaaaaaaaaao.','..oooooooooooooo..'],
+ crown:['........oo........','..o....oWwo....o..','..oVo.oAVVao.oVo..','..oAVoAVAAAaoVAo..','..oaAAAAddAAAaao..','..oVVVAdWrdAVAAo..','..oAAAAAddAaaaao..','...oooooooooooo...']
 };
 export const clothes:Record<string,string[]>={
- hoodie:['..tt.....tt..','...tt...tt...','....tooot....','....t...t....','.............','....ttttt....','....tTTTt....'],
- suit:['..WW.....WW..','...WW.o.WW...','....W.o.W....','.....WoW.....','......o......','......o......','......o......'],
- overalls:['..pp.....pp..','..pP.....Pp..','..pPpppppPp..','..pPPPPPPPp..','..pPPpPpPPp..','..pPPpppPPp..','..pPPPPPPPp..'],
- sporty:['..WW.....WW..','..WW.....WW..','..WW.....WW..','..WW.....WW..','.............','...WWWWWWW...'],
- dress:['.............','.............','.............','.............','..ttttttttt..','..tTTTTTTTt..','.tTTTTTTTTTt.','otTTTTTTTTTto','ooooooooooooo']
+ hoodie:['..tt......tt..','..TLtWWWWtTT..','...tLTttTTt...','....wTLLTw....','....WTTTTW....','....tLLLLt....','...tTTTTTTt...'],
+ suit:['..LL......TT..','..tLtWWWWtTt..','...tTTrrTTt...','....tWddWt....','....TtddtT....','....TTwwTT....','....ttddtt....'],
+ overalls:['...pP....Pp...','...pP....Pp...','...pWPPPPwp...','...pPpwwpPp...','...pPpPPpPp...','...pPPppPPp...','...pPPPPPPp...'],
+ sporty:['.WW........Ww.','WW..LLLLLL..Ww','....WWWWWW....','.....TTwwT....','......TwTT....','...WWWWWWww...'],
+ dress:['....WW..WW....','.....WwwW.....','......ww......','...tttwwttt...','...LTTttTTt...','..oLTLTTtTto..','.oLLTLTTtTTto.','.oWWWWWWWWwwo.','..oooooooooo..']
 };
 export const jackets:Record<string,string[]>={
- cardigan:['.jjj.....jjj.','.jJJj...jJJj.','.jJJj...jJJj.','.jJJj...jJJj.','.jJJj...jJJj.','.jJJj...jJJj.','.jjjj...jjjj.'],
- blazer:['.jjj.....jjj.','.jJWj...jWJj.','.jJJWj.jWJJj.','.jJJJj.jJJJj.','.jJJJj.jJJJj.','.jJJJj.jJJJj.','.jjjj...jjjj.'],
- coat:['.jjj.....jjj.','.jJJj...jJJj.','.jJJj...jJJj.','.jJJj...jJJj.','.jJJj...jJJJj.','.jJJj...jJJJj.','.jJJj...jJJJj.','.jJJj...jJJJj.','.jjjj...jjjj.']
+ cardigan:['..jj......jj..','.jJJj....jJJj.','jKKJJj..jJJJjj','jJJjJj..jJjJjj','jwwjJw..jJjwwj','...jJj..jJj...','...jjw..jjj...'],
+ blazer:['..jj......jj..','.jJKj....jKJj.','jKKJWj..jWJJjj','jJJjJWjjWJjJjj','jjjjJJwwJJjjjj','...jKJjjJKj...','...jJJwwJJj...','...jjj..jjj...'],
+ coat:['..jj......jj..','.jKKj....jJJj.','jKKJWj..jWJJjj','jJJjJW..WJjJjj','jwwjJJ..JJjwwj','...jJd..dJj...','...jJJ..JJj...','..jKJd..dJJj..','..jJJJ..JJjj..','..jjjj..jjjj..']
 };
 export const glasses:Record<string,string[]>={
- round:['.ooo..ooo.','o...oo...o','.ooo..ooo.'],square:['oooo..oooo','o..oooo..o','oooo..oooo'],sunglasses:['oooo..oooo','oWoooooooo','.ooo..ooo.']
+ round:['.mmm....mmm.','d...d..d...d','d...dddd...d','d...d..d...d','.mmm....mmm.'],
+ square:['dmmmd..dmmmd','d...d..d...d','d...dddd...d','d...d..d...d','dmmmd..dmmmd'],
+ sunglasses:['oooooo.ooooo','oWoooooooooo','oeeoooooeeoo','.oooo..oooo.']
 };

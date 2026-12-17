@@ -951,7 +951,7 @@ class StudyUI {
     for(const entry of this.phoneLayout.entries){
       if(entry.type==='app'){this.phoneGrid.append(this.phoneTiles.get(entry.id)!);continue;}
       const item=button('','sv-app-tile');item.dataset.testid=`phone-folder-${entry.id}`;item.dataset.phoneFolder=entry.id;
-      const appearance=folderAppearance(entry),face=node('span','sv-app-icon sv-folder-icon');face.style.setProperty('--tile','#f4eedf');face.style.color=appearance.color;face.append(monoIcon(appearance.icon,26));
+      const appearance=folderAppearance(entry),face=node('span','sv-app-icon sv-folder-icon');face.style.setProperty('--tile','#f4eedf');face.style.color=appearance.color;face.append(monoIcon(appearance.icon,26,undefined,!!entry.appearance?.color));
       append(item,face,node('span','sv-app-label',entry.builtin?msg(entry.name):entry.name));
       item.onclick=()=>{this.phoneFolder=entry.id;this.openPhone('folder');};this.phoneGrid.append(item);
     }

@@ -27,39 +27,84 @@ function headwearLayer(ctx:CanvasRenderingContext2D,hat:string,view:string,bob:n
  }
  return true;
 }
-export {duck,duckColors,billColors,bow,tuft};
+// The exporter uses this same painter with the two dye marker colors.
+export function paintDuck(ctx:CanvasRenderingContext2D,hat:keyof typeof duckColors,view:keyof typeof duck,bob:number,A:string,a:string){
+ const colors:Record<string,string>={...duckColors[hat],...billColors,o:'#392e41',A,a};
+ const stamp=(rows:readonly string[],x:number,y:number)=>rows.forEach((row,j)=>[...row].forEach((key,i)=>{
+   if(key==='.')return;
+   ctx.fillStyle=colors[key];
+   ctx.fillRect(x+i,y+j+bob,1,1);
+ }));
+ stamp(duck[view],6,1);
+ if(hat==='beret')stamp(bow,view==='up'?20:6,2);
+ else stamp(tuft,10,1);
+}
 export function paintHuman(ctx:CanvasRenderingContext2D,look:AvatarAppearance,direction:Direction,step=0):void{
  const side=direction==='left'||direction==='right',view=side?'right':direction;
- const palette:Record<string,string>={o:'#302c40',H:look.hairColor,h:shade(look.hairColor,-25),S:look.skinTone,s:shade(look.skinTone,-29),T:look.outfitColor??'#418d8a',L:shade(look.outfitColor??'#418d8a',28),t:shade(look.outfitColor??'#418d8a',-30),P:look.pantsColor,p:shade(look.pantsColor,-25),W:'#fff0d1',A:look.headwearColor,a:shade(look.headwearColor,-30),J:look.jacketColor,j:shade(look.jacketColor,-25)};
+ const palette:Record<string,string>={o:'#392e41',d:'#623f42',w:'#df9e64',r:'#ed887a',e:'#855544',m:'#a96643',
+ I:shade(look.hairColor,38),K:shade(look.jacketColor,32),V:shade(look.headwearColor,36),
+ H:look.hairColor,h:shade(look.hairColor,-25),S:look.skinTone,s:shade(look.skinTone,-29),T:look.outfitColor??'#418d8a',L:shade(look.outfitColor??'#418d8a',28),t:shade(look.outfitColor??'#418d8a',-30),P:look.pantsColor,p:shade(look.pantsColor,-25),W:'#fff0d1',A:look.headwearColor,a:shade(look.headwearColor,-30),J:look.jacketColor,j:shade(look.jacketColor,-25)};
  const grid=(rows:readonly string[],x:number,y:number)=>rows.forEach((row,dy)=>[...row].forEach((key,dx)=>{if(palette[key]){ctx.fillStyle=palette[key];ctx.fillRect(x+dx,y+dy,1,1);}}));
  ctx.save();if(direction==='left'){ctx.translate(32,0);ctx.scale(-1,1);}
  const bob=step? -1:0;
  grid(bodies[view].slice(0,9),9,15+bob);
+ if(step)grid([bodies[view][8]],9,23);
  // Feet exchange contact poses, keeping a stationary ground pivot.
  grid(bodies[view].slice(9).map(r=>r.slice(0,7)),9,24-(step===2?1:0));
  grid(bodies[view].slice(9).map(r=>r.slice(7)),16,24-(step===1?1:0));
- if(!side){grid(clothes[look.outfit]??[],9,17+bob);grid(jackets[look.jacket]??[],9,16+bob);}
- else {if(look.jacket!=='none')grid(['.jjjjj.','jJJJJJj','jJJJjJj','jJJJjJj','jJJJsSj','.jjjsSj'],12,16+bob);if(look.outfit==='overalls')grid(['pppppp','pPPPPp','pPPPPp'],12,21+bob);if(look.outfit==='hoodie')grid(['ttttt','tTTTt','ttttt'],11,16+bob);if(look.outfit==='suit')grid(['WW','Wo','.o'],18,17+bob);if(look.outfit==='sporty')grid(['WW','WW','WW'],17,18+bob);if(look.outfit==='dress')grid(['.ttttt.','tTTTTTt','ttttttt'],12,22+bob);}
- if(look.hairStyle==='long'||look.body==='feminine'&&look.hairStyle==='short')grid(hairParts.long,7,11+bob);
- if(look.hairStyle==='ponytail')grid(hairParts.ponytail,side?5:21,8+bob);
+ if(!side){
+   if(view==='down'||look.outfit==='sporty')grid(clothes[look.outfit]??[],9,17+bob);
+   if(view==='up'&&look.outfit==='overalls')grid(['Pp....pP','.Pp..pP.','..PppP..','...PP...','..PppP..','pPPPPPPp','pPPppPPp'],12,17+bob);
+   if(view==='up'&&look.outfit==='dress')grid(clothes.dress.slice(3),9,20+bob);
+   if(view==='up'&&look.outfit==='hoodie')grid(['tttttttt','tLLTTTTt','.tTTTTt.','..tttt..'],12,17+bob);
+   if(view==='up'&&look.outfit==='suit')grid(['tWWWWWWt','tLTTTTTt','tLTTTTTt','tTTTtTTt','tTTTtTTt','tttttttt','ttt..ttt'],12,17+bob);
+   if(view==='up'&&look.jacket!=='none'){
+     grid(['..jj......jj..','.jKKJJJJJJJJj.','jKKJJJJJJJJJjj','jJJjKJJJJJjJjj','jjjjJJJJJJjjjj','...jJJJjJJj...','...jJJJjJJj...','...jjj..jjj...'],9,16+bob);
+     if(look.jacket==='coat')grid(['jKJJjJJJJj','jJJJjJJJjj','jjjjjjjjjj'],11,23+bob);
+   }
+   if(view==='down')grid(jackets[look.jacket]??[],9,16+bob);
+ } else {
+   const profile={
+     casual:[], overalls:['......Pp','......wp','p....pPp','p....PPp','p....PPp','pPPPPPPp'],
+     hoodie:['tttt','tLLTt','tTTt','ttt'], suit:['......WW','......TW','......td'],
+     sporty:['.WW...W','.WW...W','......W'],dress:['.tttttt.','oLTTtTTt','oWWWWwwo','.oooooo.']
+   };
+   grid(profile[look.outfit],12,(look.outfit==='dress'?21:17)+bob);
+   if(look.jacket!=='none'){
+     grid(['KKJJJJJW','JKKJjJJW','jJJJJjJj','jwwwwjJd','j....jJj','jjjjjjjj'],12,17+bob);
+     if(look.jacket==='coat')grid(['jJJJJJJj','jjjjjjjj'],12,23+bob);
+   }
+ }
+ const long=look.hairStyle==='long'||look.body==='feminine'&&look.hairStyle==='short';
+ if(long&&!side)grid(hairParts.long,7,11+bob);
+ if(look.hairStyle==='ponytail')grid(hairParts.ponytail,side?3:21,8+bob);
  const hat=look.headwear==='none'&&look.hairStyle==='beanie'?'beanie':look.headwear;
  const isDuck = hat==='cap'||hat==='beret';
- if(look.hairStyle==='bun'&&!isDuck)grid(hairParts.bun,side?6:18,1+bob);
+ if(look.hairStyle==='bun')grid(hairParts.bun,side?3:21,isDuck?6+bob:1+bob);
  grid(heads[view],7,2+bob);
- if(!isDuck && (look.hairStyle==='curly'||look.hairStyle==='spiky'))grid(hairParts[look.hairStyle],8,1+bob);
- if(isDuck){
-   Object.assign(palette, duckColors[hat], billColors);
-   if(view==='down')grid(['ohHHhhHhhHHhhhho','.ohh..h...h..ho.'],8,10+bob);
-   if(!headwearLayer(ctx,hat,view,bob,palette)){
-   grid(duck[view],6,1+bob);
-   if(hat==='beret') grid(bow,view==='up'?20:6,2+bob);
-   else grid(tuft,10,1+bob);
-   }
- } else if(!headwearLayer(ctx,hat,view,bob,palette))grid(hats[hat]??[],7,1+bob);
- if(direction!=='up')grid(side?(look.eyewear==='none'?[]:['oooo','oWWo','oooo']):glasses[look.eyewear]??[],side?20:11,11+bob);
- if(look.accessory==='headphones'){palette.A=look.headphonesColor;palette.a=shade(look.headphonesColor,-28);
-   if(isDuck) grid(['ooo..............ooo','oAao............oAao','oAao............oAao','oaao............oaao','ooo..............ooo'],6,9+bob);
-   else grid(['...oooooooooo...','..o..........o..','.o............o.','o..............o','o..............o','o..............o','aa............aa','Aa............Aa','Aa............Aa','aa............aa'],8,3+bob);}
+ if(long&&view==='up')grid(hairParts.cascade,8,13+bob);
+ if(long&&side)grid(hairParts.lock,7,13+bob);
+ if(look.hairStyle==='curly'||look.hairStyle==='spiky'){
+   const part=look.hairStyle==='curly'?hairParts.curl:hairParts.tips;
+   grid(part,6,9+bob);
+   if(!side)grid(part.map(row=>[...row].reverse().join('')),22,9+bob);
+   if(!isDuck)grid(hairParts[look.hairStyle],7,1+bob);
+ }
+ if(!headwearLayer(ctx,hat,view,bob,palette)){
+   if(isDuck)paintDuck(ctx,hat,view,bob,palette.A,palette.a);
+   else grid(hats[hat]??[],7,1+bob);
+ }
+ if(direction!=='up'){
+   const frames=glasses[look.eyewear]??[];
+   grid(side?frames.map(row=>row.slice(-5)):frames,side?18:10,10+bob);
+ }
+ if(look.accessory==='headphones'){
+   palette.A=look.headphonesColor;palette.a=shade(look.headphonesColor,-28);
+   if(hat==='none')grid(['...oooooooooo...','..oAAAAAAAAAAo..','.oAooooooooooAo.','oAo..........oAo','oao..........oao','oao..........oao','oao..........oao'],8,4+bob);
+   const pad=['.oo.','oAAo','oWAo','oAao','.oo.'];
+   grid(pad,side?11:6,10+bob);
+   if(!side)grid(pad,22,10+bob);
+ }
  ctx.restore();
 }
 export function humanSheet(input:Partial<AvatarAppearance>,color='#418d8a'):HTMLCanvasElement{

@@ -92,6 +92,10 @@ for idx,leaves in enumerate(['296256 38805a 5da35e 8ac85d b7dc68 e3ef88',
     for x,y in [[(6,12),(42,10)],[(20,10),(50,16),(2,20)],[(10,10),(34,12),(48,22)]][idx]:
         stamp(x,y,spray)
     stamp(12,44,'.h..............h\nihm............ihm\nmgsg..........smgg')
+    # Willow catkins, streamers and a pair of flower clusters under the roots.
+    for x,y in [[(16,12),(30,24),(48,16)],[(14,24),(34,16),(50,20)],[(24,10),(12,20),(46,24)]][idx]:
+        stamp(x,y,'.y..i\niii.h\n.hm.m\n.g..g\n.s..s')
+    stamp(10,44,'.u..i........z..u\nhymhg.......hymhi\n.gs..........sgg')
     save('world-tree-'+str(idx))
 
 ramp('sgmhiy','296256 38805a 5da35e 8ac85d b7dc68 e3ef88')
@@ -121,6 +125,7 @@ odwwwwwbdo
 .oooooooo
 .XXXXXXXX
 """)
+stamp(13,25,'.dddddddd\n.dbwwwwbd\n.qffffffq\n.qfcuucfq\n.qfcwucfq\n.qffccffq\n.qpffffpq\n.qpappapq\n.qp.aa.pq\n.q..aa..q',1)
 save('street-lamp')
 
 # Cottage modules. Slate or clay shingle ramp, shared limewash and oak.
@@ -177,6 +182,47 @@ oRDBlllldddddlcllBDDo
 ..dbwwwwwwwwwwwwbd
 ...oddddddddddddo
 """
+# Turquoise leaded glass and a sculpted timber arch.
+glass = '''
+.....ooooo
+....olcccwo
+...olccbcwwo
+..olccubucwwo
+.otccffbffccbo
+otccffpbpffccbo
+obbbbbbdbbbbbbo
+oLauffpbpffapBo
+oLafpapbpapapBo
+oLapffpbpffppBo
+oLBBBBBBBBBBBBo
+odwwwwwwwwwwwdo
+..ddddddddddd
+'''
+ivy = '''
+..s..ghm
+shmgghihs
+.gihmmhgs
+.smhggsg
+..gs.ihs
+.ihs.hmgs
+shmg..sg
+.sg..mh
+..hm..g
+..mg
+..s'''
+shutter = '''
+dddo
+dRRD
+dWBo
+dRBo
+dWBo
+dRBo
+dWBo
+dRBo
+dWBo
+dRBo
+dRBo
+dddo'''
 for theme,roof in [('peach','693749 a74143 ce5540 ef7746 ffa768'),
                    ('mint','323953 345669 33777c 4e9d92 8dcab0')]:
     ramp('DBRWL',roof)
@@ -214,7 +260,47 @@ odddddddo
             stamp(x+2*inset,54+row*4,'oL'+tiles('WWWRWWRRWRRR')+'Bo\noW'+tiles('RRRBRRBB')+'Do')
         stamp(x+16,50,'o'+'D'*43+'o\no'+('LLLW'*10)+'WWBo')
         stamp(x,86,'o'+'B'*59+'o\no'+'D'*59+'o\n..o'+'d'*55+'o')
-        stamp(x+41,49,gable)
+        # Timber braces under the eaves and hinged painted shutters.
+        for offset,mirror in [(6,False),(99,True),(37,True),(76,False)]:
+            stamp(x+offset,92,'dbbbbbbb\ndwtwtbd\ndbtbd\ndtbd\ndbd',flip=mirror)
+        for offset in (6,38,76,108):
+            stamp(x+offset,98,shutter)
+        if theme=='mint':
+            # Bell tower over a carved clock; climbing vines on the left corner.
+            stamp(x+37,40,'''
+...........oo
+..........oLWo
+.........oLWRBo
+........oLWRRBDo
+.......oLWRRRBBD o
+......oLWRRDRRBBD o
+.....oLWRBowl oRBBD o
+....oLWRBoldbwoRBBD o
+...oLWRBodwccwdoRBBD o
+..oLWRBoldcccclwoRBBD o
+.oLWRBolducbuucdwoRBBD o
+oLWRBolwducbuucdwloRBBD o
+oRRBolwwduuwbbudwwloRBD o
+oDBolwwldcuuilcdlcwloBD o
+..odlllcwdccc dwclllldo
+...dwwllllbbbllllwwwd
+...dbttttttttttttttbd
+....oddddddddddddddo'''.replace(' ',''))
+            stamp(x+3,84,ivy)
+            stamp(x+7,105,ivy,flip=True)
+            stamp(x+101,87,ivy,flip=True)
+            stamp(x+5,95,'z.u\nlyu\n.g.')
+            stamp(x+41,96,'odd'+'d'*13+'do\nob'+'t'*14+'bo\n.o'+'d'*14+'o')
+        else:
+            # Twin roof windows, striped bay canopies and a sunroom over the door.
+            for off in [16,76]:
+                stamp(x+off,53,glass)
+                stamp(x+off-5,94,'o'+'RRcc'*3+'RRco\no'+'WWcc'*3+'WWco\no'+'RRll'*3+'RRlo\n.'+'BBww'*3+'BBw')
+            stamp(x+42,75,gable)
+            stamp(x+5,124,'..shhgs\n.shihmsg\n.gmgmssg\n..dbbbd\n..dwtbd\n...ddd')
+            stamp(x+102,122,'..hi.hh\n.ihmshhs\n.hmgmgmg\n..gsqgs\n..dbbbd\n..dwtbd\n...ddd')
+        # Brass knob and a teal half-glazed front door.
+        stamp(x+51,120,'oRRBRRRBRo\noWRBWRRBRo\noRRBRRRBRo\noRRBRRRBlo\noRRBRRRBRo\noWRBWRRBRo\noRRBRRRBRo\noBBBBBBBBo')
         for dx,dy,puff in [(0,0,'cc\n.c'),(-4,-7,'.ccc\ncccc\n.cc'),(-9,-16,'.ccc\nccccc\n.ccc')]:
             stamp(x+96+dx+[0,-2,-3,1][frame],34+dy-frame*2,puff)
     save('house-exterior-'+theme)
@@ -256,6 +342,9 @@ stamp(54,50,'..dwbd\n'*9+'XXXXXXX')
 stamp(25,21,'..'+'d'*34+'\n.d'+'l'*34+'d\ndw'+'w'*34+'wd\n'+
       ('dt'+'c'*34+'bd\n')*11+'db'+'t'*34+'bd\n.d'+'d'*34+'d\n..'+'X'*35)
 stamp(54,72,'.lllllll\nwwwwwwwwb\n.bbbbbbb\n\n...lllllll\n..wwwwwwwwb\n...bbbbbbb')
+stamp(17,34,'.hm...\nhiims.\nsghg..\n.ggmg.\n.smghm\n...sg.')
+stamp(96,40,'..h..i\n.ihmhh\n..gmgs\n.hmgs.\n..s...')
+stamp(44,14,'.....sss.gh\n....shmggmhg\n....gmhhgsgs\n.....sggs')
 save('plot-empty')
 
 ramp('GACFN','79b863 85bf67 97cb68 68ac5f 599958')

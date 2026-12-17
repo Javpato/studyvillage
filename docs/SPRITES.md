@@ -18,17 +18,32 @@ The wardrobe creates a sheet from body, hair, clothes, accessories and colors. *
 
 When a custom character is visible in a village, authenticated peers request its sheet from that player. Bounded chunks, exact image dimensions and SHA-256 validation protect transfer integrity. Sheets are cached in memory for the current session; no arbitrary remote asset URLs or executable packs are accepted. A changed owner sheet is announced to peers, and unavailable art falls back to the generated appearance.
 
-Source-art tools: `scripts/export-base-sprites.mjs`, `scripts/export-world-sprites.mjs` and the role-art generator create PNGs from original drawing primitives. They are intentional regeneration tools and can overwrite replacements. Do not run them as part of normal packaging. Existing artwork remains subject to the original owner's rights; this rebuild does not relicense it.
+### Editable Willowbrook sources
+
+For a single swap, replace the PNG directly. To edit the original grids, use the matching source below. Run `python3 scripts/willow-rooms.py --check` with Pillow to compare the room grids with the installed images. The other Python tools support the same flag. Removing the flag overwrites that group, including any manual replacements. The older base, world, vanity and pet exporters predate this artwork.
+
+| Group | Source under `scripts/` |
+|---|---|
+| Cottages, trees, street lamps, plots and residential ground | `willowbrook.py` |
+| Gardens | `willow-garden.py` |
+| Interiors, common areas, doors and portals | `willow-rooms.py` |
+| Furniture and activity stations | `willow-props.py` |
+| Pets and pet accessories | `willow-pets.py` with `app/src/assets/pixel-cast/animals.json` |
+| Phone and study icons | `willow-icons.py` |
+| Werewolf roles | `willow-roles.py` |
+| Player, guides and duck hats | `export-duck-cast.mjs` with `app/src/assets/pixel-cast/{humans,duck,grids}.ts` |
+
+Compare the cast using `node scripts/export-duck-cast.mjs --check` with Chrome installed. The live wardrobe uses the TypeScript grids for modular clothes and bodies. Hand-edited PNGs can intentionally differ from their source. Use `npm run check:contracts` to validate such replacements.
 
 ### Vanity and camera artwork
 
-`vanity.png` is an original 64×64 furniture sprite; its reproducible pixel source is `scripts/create-vanity-sprite.py`. `icon-camera.png` is a 24×24 replaceable HUD icon. Both are registered in `app/public/sprites/manifest.json`. See the manifest for the current catalogue.
+`vanity.png` is an original 64×64 furniture sprite; its reproducible pixel source is `scripts/willow-props.py`. `icon-camera.png` is a 24×24 replaceable HUD icon. Both are registered in `app/public/sprites/manifest.json`. See the manifest for the current catalogue.
 
-The in-game vanity accepts a static 64×64 PNG or a 192×256 sheet with three animation columns and four direction rows. Static output is repeated into twelve cells only when applied to the avatar/network. Static export remains64×64.
+The in-game vanity accepts a static 64×64 PNG or a 192×256 sheet with three animation columns and four direction rows. Static output is repeated into twelve cells only when applied to the avatar/network. Static export remains 64×64.
 
 ### Companion pets
 
-The five original sheets and six furniture PNGs are generated intentionally by `scripts/create-pet-sprites.py` (Pillow). Normal builds never run that generator. Pet entries in `app/public/sprites/manifest.json` specify `file`, sheet dimensions, `frameWidth`, `frameHeight`, `animations`, `directions`, `fps`, `scale`, `anchor`, `collisionRadius`, and optional `jumpHeight`. The runtime reads that same manifest; it does not bundle a second copy of these settings. `collisionRadius` is measured in logical world pixels.
+The five original sheets and six furniture PNGs are generated intentionally by `scripts/willow-pets.py` (Pillow). Normal builds never run that generator. Pet entries in `app/public/sprites/manifest.json` specify `file`, sheet dimensions, `frameWidth`, `frameHeight`, `animations`, `directions`, `fps`, `scale`, `anchor`, `collisionRadius`, and optional `jumpHeight`. The runtime reads that same manifest; it does not bundle a second copy of these settings. `collisionRadius` is measured in logical world pixels.
 
 The default sheets have seven 32×32 columns and four directional rows. Gameplay asks for semantic `idle`, `walk`, `eat`, `pet`, `rest`, `ability`, `jump`, `ballIdle`, and `ballWalk` animations. Missing jump/ball mappings fall back to `ability`, then `idle`; other optional mappings fall back to `idle`; keep `idle` and all four direction mappings present. Frame lists, speed, anchor, scale and footprint can change without editing behavior. House entries `pet-cat`, `pet-dog`, `pet-parrot`, `pet-hamster`, `pet-rabbit` and `pet-bowl` use the normal replaceable furniture catalogue. Hearts and the short-lived fetch toy are simple canvas feedback.
 
@@ -36,7 +51,7 @@ Builds fingerprint the manifest and PNG bytes (`scripts/sprite-revision.mjs`) an
 
 The loader validates each pet entry, sheet geometry, direction/frame ranges, scale and footprint. Missing files, bad dimensions or invalid metadata produce a warning identifying the asset and a visible procedural species/house/bowl fallback from `app/src/assets/pet-assets.ts`. This fallback is a recovery path; normal artwork remains entirely in the manifest. World rendering sorts pets with furniture and avatars by their ground baseline. Regression journeys assert actual stage-canvas rendering, not just menu portraits.
 
-Pet expression update: side views are three-quarter views with two eyes; back views remain eyeless. `python3 scripts/create-pet-sprites.py --sheets-only` deliberately regenerates only pet sheets and their manifest entries, preserving furniture artwork. Rabbit `jump` frames omit a baked shadow; `jumpHeight` (logical pixels, default 32) lifts the sprite over its ground shadow, with reduced-motion support. `ballIdle` / `ballWalk` select hamster ball art independently of its behavior. Optional `jump` and ball mappings fall back to `ability`, then `idle`; recovery art includes the hamster ring. Normal builds never regenerate artwork.
+Pet expression update: side views are three-quarter views with two eyes; back views remain eyeless. Rabbit `jump` frames omit a baked shadow; `jumpHeight` (logical pixels, default 32) lifts the sprite over its ground shadow, with reduced-motion support. `ballIdle` / `ballWalk` select hamster ball art independently of its behavior. Optional `jump` and ball mappings fall back to `ability`, then `idle`; recovery art includes the hamster ring. Normal builds never regenerate artwork.
 
 ### Willowbrook
 

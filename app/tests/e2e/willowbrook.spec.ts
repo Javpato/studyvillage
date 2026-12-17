@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 
+// Exercise a new art catalogue without a previous build's installed PWA cache.
+test.use({serviceWorkers:'block'});
 
 test('a developer PNG swap reaches the rendered player without editing the saved wardrobe',async({page},info)=>{
   await page.setViewportSize({width:1280,height:850});

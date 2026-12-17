@@ -1,5 +1,7 @@
 # Willowbrook candidate — 17 December 2026
 
+[65d0bf7](https://github.com/Javpato/studyvillage/commit/65d0bf75a964645fef573b9480856076cc295afe) deployed by [Pages workflow](https://github.com/Javpato/studyvillage/actions/runs/50172746893). [Live gallery](https://javpato.github.io/studyvillage/sprites.html) and hat-cap manifest verified. No native release.
+
 [17d77af](https://github.com/Javpato/studyvillage/commit/17d77af19b66929b326f810f56c582eabb007072) pushed to main.
 [Pages workflow](https://github.com/Javpato/studyvillage/actions/runs/50170453513) completed successfully. Web deployment only. No native release.
 Passed contract checks (147 PNGs), focused unit tests, typecheck and translation coverage.
@@ -17,7 +19,17 @@ Independent review identified cross-user cancellation, organizer changes, server
 disconnects and unmasked PDF/share copies. Corrections applied. Added a backup
 round trip for two learners and a browser test for PDF visual cards rated with FSRS.
 Notebook browser, TypeScript, scheduler, job isolation, hat swap and phone checks passed.
-Pending integrated build, final web workflow and live two-client reconnect verification.
+Final local check passed 599 app and 39 server tests, typecheck, 2921 translation
+entries, 147 PNGs and web/PWA/server builds. Chromium and WebKit verified the actual
+193-file Pages package, saved ink, offline use and legacy worker upgrade. WebKit study
+phone, tablet and desktop passed. The mock swap test needs service workers blocked to
+allow interception on reload. Local test-only adjustment passed in WebKit. Real worker
+upgrade was independently tested with service workers enabled.
+
+Remaining verification includes live two-client disconnect/reconnect, physical pen/touch,
+desktop-only packaged tests and longer inference workloads. The first implementation
+covers diagram review inside notebooks. The combined automated notebook → deck → quiz
+correction flow, other environments and full companion remain roadmap work.
 
 Ollama 0.40.23 was installed separately on Linux with 4B retained, server stopped.
 The 9B run took 24.5 s per card and 31.2 s per quiz. Correct selected answer manually

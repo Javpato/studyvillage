@@ -1,7 +1,7 @@
 import { sprite } from '../assets/sprite-catalog';
 /**
  * Pixel icons drawn as rects on a 12×12 grid, matching the village art.
- * Mono icons inherit currentColor; role icons carry their own palette so a
+ * Fallback icons inherit currentColor; role icons carry their own palette so a
  * card reads at a glance even at 20px.
  */
 type Rect = readonly [number, number, number, number];
@@ -63,10 +63,28 @@ export const MONO_ICONS: Record<string, readonly Rect[]> = {
   search: [[3, 0, 4, 1], [1, 1, 2, 1], [7, 1, 2, 1], [0, 2, 1, 5], [9, 2, 1, 5], [1, 7, 2, 1], [7, 7, 2, 1], [3, 8, 4, 1], [8, 8, 1, 1], [9, 9, 1, 1], [10, 10, 1, 1], [11, 11, 1, 1]],
 };
 
-export function monoIcon(name: keyof typeof MONO_ICONS | string, size = 16, label?: string): SVGSVGElement {
+export function monoIcon(name: keyof typeof MONO_ICONS | string, size = 16, label?: string, tint = false): SVGSVGElement {
   const el = svg(size, label);
   el.setAttribute('fill', 'currentColor');
-  const asset=sprite('icon-'+name);if(asset){const mask=document.createElementNS(NS,'mask'),image=document.createElementNS(NS,'image');const id='icon-mask-'+crypto.randomUUID();mask.id=id;mask.setAttribute('style','mask-type:alpha');image.setAttribute('href',asset.src);image.setAttribute('width','12');image.setAttribute('height','12');mask.append(image);el.append(mask);const fill=document.createElementNS(NS,'rect');fill.setAttribute('width','12');fill.setAttribute('height','12');fill.setAttribute('mask',`url(#${id})`);el.append(fill);return el;}
+  const asset = sprite('icon-' + name);
+  if (asset) {
+    // The exported enamel icons carry their own shading and outline.
+    const image = document.createElementNS(NS, 'image');
+    image.setAttribute('href', asset.src);
+    image.setAttribute('width', '12');
+    image.setAttribute('height', '12');
+    image.style.imageRendering = 'pixelated';
+    if (tint) {
+      const mask = document.createElementNS(NS, 'mask');
+      mask.id = 'icon-mask-' + crypto.randomUUID();
+      mask.setAttribute('style', 'mask-type:alpha');
+      mask.append(image);
+      el.append(mask);
+      rect(el, [0, 0, 12, 12]);
+      el.lastElementChild!.setAttribute('mask', `url(#${mask.id})`);
+    } else el.append(image);
+    return el;
+  }
   for (const r of MONO_ICONS[name] ?? MONO_ICONS.house) rect(el, r);
   return el;
 }

@@ -245,6 +245,7 @@ function paintFurniture(
   time: number,
   perItemSprite?: HTMLImageElement | null,
   privateSpace = false,
+  labelAbove = false,
 ): void {
   const { x, y, w, h } = furnitureRect(item);
   const wall = item.kind === 'frame' || item.kind === 'board';
@@ -425,7 +426,7 @@ function paintFurniture(
   }
 
   if (item.publicAlias) {
-    drawWorldLabel(ctx,defaultText(item.publicAlias),x+w/2,y+h+4);
+    drawWorldLabel(ctx,defaultText(item.publicAlias),x+w/2,labelAbove ? y-25 : y+h+4);
   }
 }
 
@@ -523,13 +524,19 @@ export function drawHouseInterior(
 
   const sprites: Sprite[] = [...companions];
   for(const portal of entrances)sprites.push({baseline:portal.y,paint:()=>drawSpacePortal(ctx,portal)});
-  for (const item of house.furniture) {
-    const rect = furnitureRect(item);
+  const footprints = house.furniture.map(furnitureRect);
+  for (const [index,item] of house.furniture.entries()) {
+    const rect = footprints[index];
+    // Keep a lower piece of furniture from painting over the nameplate.
+    const bottom = rect.y + rect.h;
+    const labelAbove = !!item.publicAlias && rect.y >= 28 && footprints.some(other =>
+      other.y >= bottom && other.y < bottom + 25 &&
+      other.x < rect.x + rect.w + 30 && other.x + other.w > rect.x - 30);
     const wallItem = item.kind === 'frame' || item.kind === 'board';
     const itemSprite = perItemSprites?.get(item.id) ?? null;
     sprites.push({
       baseline: wallItem ? rect.y : rect.y + rect.h,
-      paint: () => paintFurniture(ctx,item,item.id===selectedId,item.id===nearbyId,time,itemSprite,privateSpace),
+      paint: () => paintFurniture(ctx,item,item.id===selectedId,item.id===nearbyId,time,itemSprite,privateSpace,labelAbove),
     });
   }
   for (const person of people) {
