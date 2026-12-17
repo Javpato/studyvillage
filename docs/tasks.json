@@ -156,7 +156,8 @@
       "server/src/ollama.ts",
       "app/src/ui/ollama-setup-ui.ts",
       "app/tests/ai-jobs.test.ts",
-      "server/tests/ai-jobs.test.ts"
+      "server/tests/ai-jobs.test.ts",
+      "app/tests/study-library.test.ts"
     ],
     "acceptance": [
       "Interrupt a background batch and resume without duplicates"

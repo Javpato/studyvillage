@@ -11,6 +11,8 @@ and [study phone](images/willowbrook/study-phone.png).
 
 ## Follow-up candidate
 
+[33c42f7](https://github.com/Javpato/studyvillage/commit/33c42f7c71956e891d3aeff3ee0416185735ecd3) pushed to main. [Pages workflow](https://github.com/Javpato/studyvillage/actions/runs/50172572255). Local integration exposed a stale prompt-matching mock. Replaced with response schema matching. All 20 focused study and AI tests passed.
+
 Independent review identified cross-user cancellation, organizer changes, server
 disconnects and unmasked PDF/share copies. Corrections applied. Added a backup
 round trip for two learners and a browser test for PDF visual cards rated with FSRS.
